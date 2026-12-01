@@ -1,13 +1,14 @@
 const placesStorageKey = 'voyages_places_v1';
 const placeCategories = {
-  castles: ['Castles', '<path fill="#e5a453" d="M3 27V12l4-4 4 4v4h10v-4l4-4 4 4v15z"/><path fill="#ffdb80" d="M11 27V9l5-5 5 5v18"/><path fill="#a64551" d="M14 27v-6a2 2 0 0 1 4 0v6"/><path d="M7 17v4m9-10v4m9 2v4"/><path fill="#b84158" d="M16 4V1l5 1.5z"/>'],
-  shows: ['Shows', '<path fill="#ad405e" d="M15 12c5 1 10 0 14-2 1 11-2 16-7 18-4-1-7-4-8-10"/><path fill="#f8d9a6" d="M2 8c6 1 11 0 16-3 2 10 0 16-5 19C7 23 3 17 2 8z"/><path d="M6 13q1.6-2.5 3 0m3-1q1.6-2.5 3.4-.5M8.4 17.1q3 4 6.2-.7m5.2.5q1.8 1.6 3-.4m2.5.5q1.5 1 2.3-.8m-8 7.3q2.6-3 5-.1"/>'],
-  museums: ['Museums', '<path fill="#c98a48" d="M3 5h26v22H3z"/><path fill="#82b8c1" d="M6 8h20v16H6z"/><circle fill="#ffe299" cx="21" cy="12.5" r="2.4"/><path fill="#5b8a69" d="m6 21 6.5-6.3 4.5 4.3 3.2-2.8L26 22v2H6z"/>'],
-  landmarks: ['Landmarks', '<path fill="#829cb2" d="m2 12 14-8 14 8z"/><path fill="#d1b078" d="M5 24h22v3H5z"/><path fill="#e6c995" d="M7 12h4v12H7zm7 0h4v12h-4zm7 0h4v12h-4z"/><path d="M2 28h28"/>'],
-  nature: ['Nature', '<path fill="#7f9c50" d="M16 20c-7 .7-11-2.9-11-9 6 0 11 3.1 11 9zm1-5c-1-6 3.7-10 11.2-10.4-.7 6-5.3 10.5-11.2 10.4zm-7.3 9c3.8-5.8 9.1-6.6 14.6-5.3-2.4 5-7.3 7.5-14.6 5.3z"/><path stroke="#d8ba66" d="M4 28c6-3.6 12-13.1 20-20"/>'],
-  other: ['Other Places', '<path fill="#b87658" d="M16 29c-1.2-1.6-9-9.6-9-16a9 9 0 1 1 18 0c0 6.4-7.8 14.4-9 16z"/><circle fill="#ffdda7" cx="16" cy="13" r="3.2"/>'],
+  castles: ['Castles', '<path d="M3 28h26M5 28V12h6v16m10 0V12h6v16M11 27V16h10m-7 12v-5a2 2 0 0 1 4 0v5M5 12l3-5 3 5m10 0 3-5 3 5M8 18v3m16-3v3M16 16V4m0 0h5l-1.5 2L21 8h-5"/>'],
+  churches: ['Churches', '<path d="M3 28h26M6 28V17l10-5 10 5v11M12 15V9l4-5 4 5v6M16 4V1m-2 1.5h4M13 28v-6a3 3 0 0 1 6 0v6M9 20v3m14-3v3m-7-12v2"/>'],
+  shows: ['Shows', '<path d="M4 7c5 1 10 0 14-2 0 9-2 14-7 17C6 20 4 15 4 7Zm12 15c1 3 3 5 6 6 5-3 7-8 7-16-3 1-6 1-9 .7M8 12l2 .7m3-.4 2-1.1m-6 5.5q3 2 5-1m8 3 2-.3m-4 6q2-2 4-.8"/>'],
+  museums: ['Museums', '<path d="M3 5h26v22H3zM6 8h20v16H6zM6 22l7-7 5 5 3-3 5 4"/><circle cx="21" cy="12" r="1.5"/>'],
+  landmarks: ['Landmarks', '<path d="M2 11h28L16 4 2 11zm3 4h22M4 26h24M2 29h28M7 15v11m3-11v11m5-11v11m3-11v11m5-11v11m3-11v11"/>'],
+  nature: ['Nature', '<path d="M5 28C12 25 13 12 27 5M15 18C8 18 6 14 6 9c6 0 10 3 9 9zm3-5c0-6 4-9 10-10-.3 6-4 10-10 10zm-6 10c3-5 7-6 13-5-2 4-7 7-13 5z"/>'],
+  other: ['Other Places', '<path d="M16 29c-2-2.5-8-9.3-8-15a8 8 0 1 1 16 0c0 5.7-6 12.5-8 15Z"/><circle cx="16" cy="14" r="3"/>'],
 };
-const placeAllIcon = '<circle fill="#83b3ba" cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5.8" ry="12"/><path d="M5 12h22M5 20h22"/>';
+const placeAllIcon = '<circle cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5.8" ry="12"/><path d="M5 12h22M5 20h22"/>';
 let placeVisits = [];
 let placeFilter = 'all';
 let openPlaceId = null;
@@ -30,13 +31,17 @@ try {
 } catch {}
 
 function placeIcon(category) {
-  const art = category === 'all' ? placeAllIcon : (placeCategories[category] || placeCategories.other)[1];
-  return '<svg class="place-icon" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="#652c35" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + art + '</svg>';
+  const key = category === 'all' || Object.hasOwn(placeCategories, category) ? category : 'other';
+  const art = key === 'all' ? placeAllIcon : placeCategories[key][1];
+  return '<svg class="place-icon place-icon--'+key+'" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">' + art + '</svg>';
 }
 
 function updatePlaceButtons(parent, selected) {
-  parent.querySelectorAll('button[data-place-category]').forEach(button =>
-    button.setAttribute('aria-pressed', String(button.dataset.placeCategory === selected)));
+  parent.querySelectorAll('button[data-place-category]').forEach(button => {
+    const active = button.dataset.placeCategory === selected;
+    button.classList.toggle('on', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function placeDateForInput(date) {
@@ -53,15 +58,20 @@ function renderPlaces() {
   $('placesList').innerHTML = filtered.map(place => {
     const id = esc(place.id);
     const icon = placeIcon(place.category);
-    const location = [place.venue, enPlace(place.city)].filter(Boolean).map(esc).join(' · ');
-    const photo = place.photo ? `<img alt="" src="${esc(place.photo)}" loading="lazy">` : icon;
-    return `<article class="place-card" data-place-id="${id}">
-      <button type="button" class="place-open" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
-        <span class="place-visual">${photo}</span>
-        <span class="place-text"><strong class="place-name">${esc(place.name)}</strong><span class="place-location">${location}</span><span class="place-date">${esc(place.date)}</span></span>
-        <span class="place-end" aria-hidden="true">${icon}<span>›</span></span>
+    const location = memoriesLocationTwoLines(place.city);
+    const photo = place.photo ? `<img alt="" src="${esc(place.photo)}" loading="lazy">` : '<span class="visualMark"><small>Add a photo</small></span>';
+    return `<article class="row place-card" data-place-id="${id}">
+      <button type="button" class="rowBtn place-open" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
+        <span class="visual">${photo}</span>
+        <span class="cardInfo">
+          <span class="name">${esc(place.name)}</span>
+          <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
+          <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
+          <span class="hotel-plaque-wrap place-category-mark" aria-hidden="true">${icon}</span>
+        </span>
+        <span class="chev" aria-hidden="true">›</span>
       </button>
-      ${openPlaceId === place.id ? `<div class="place-detail"><h3>My Memories</h3>
+      ${openPlaceId === place.id ? `<div class="detail place-detail"><h3>My Memories</h3>
         <p>${esc(place.notes || 'No notes yet.')}</p>
         <div class="actions"><button type="button" class="mini" data-place-action="edit">Edit</button><button type="button" class="mini danger" data-place-action="delete">Delete</button></div>
       </div>` : ''}
@@ -113,10 +123,10 @@ function mapPlaceIcon(point) {
 
 function initPlaces() {
   const buttons = (categories) => categories.map(([key, label]) =>
-    `<button type="button" data-place-category="${key}" aria-pressed="false">${placeIcon(key)}<span>${label}</span></button>`
+    `<button type="button" class="chip" data-place-category="${key}" aria-pressed="false">${placeIcon(key)}<span>${label}</span></button>`
   ).join('');
   const categories = Object.entries(placeCategories).map(([id,[label]]) => [id,label]);
-  $('placesFilters').innerHTML = buttons([['all','All'], ...categories.filter(([id])=>id!=='other')]);
+  $('placesFilters').innerHTML = buttons([['all','All visits'], ...categories.filter(([id])=>id!=='other')]);
   $('placeCategories').innerHTML = buttons(categories);
   $('placesAdd').onclick = () => openPlaceForm();
   $('placesSearch').oninput = renderPlaces;

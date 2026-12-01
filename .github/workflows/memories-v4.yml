@@ -120,7 +120,7 @@ jobs:
           test -s "$APK"
           certificate="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$certificate" | grep -Fx 'Signer #1 certificate SHA-256 digest: e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4'
-          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='25'"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='26'"
       - name: Verify actual APK contains all requested fixes
         run: |
           python - <<'PY'
@@ -152,6 +152,7 @@ jobs:
             'round flags fill the circle':'ctx.drawImage(flag,px-pinRadius,headY-pinRadius,size,size)' in html,
             'Madeira and Azores hotel placement':"id: 'PT-MA'" in html and "id: 'PT-AC'" in html and 'portugalIslandAt(p)===island' in html,
             'places page, backup and globe':'id="placesScreen"' in html and 'places:placeVisits' in html and '...placeMapPoints()' in html and 'function initPlaces()' in place_script,
+            'shared hotel styling and Churches category':':is(#hotelScreen,#placesScreen) :is(#hotelList,#placesList) .rowBtn' in html and "churches: ['Churches'" in place_script and 'stroke="currentColor"' in place_script,
             'three photo pages':'collage3Screen' in html,
             'unique restaurant editing IDs':'const find=id=>items.find(x=>String(x._uid)===String(id));' in html,
             'hide extra photo menus':'memories-v4-hide-extra-photo-tools' in html,

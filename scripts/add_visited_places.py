@@ -1,5 +1,6 @@
 """Connect the Places Visited page to the Android journal, backup and globe."""
 from pathlib import Path
+import re
 from shutil import copyfile
 
 assets = Path('app/src/main/assets')
@@ -54,6 +55,13 @@ replace("render();renderHotels();renderFlatMap();toast('Backup restored');",
 replace("persist();render();renderHotels();", """initPlaces();
  document.querySelector('.mapCategory[data-kind="place"]').innerHTML=placeIcon('other')+' Places';
  persist();render();renderHotels();""")
+
+# Share the hotel card rules at every existing breakpoint without changing JS selectors.
+hotel_selectors = {'#hotelScreen': '#placesScreen', '#hotelList': '#placesList'}
+html = re.sub(r'<style\b[^>]*>.*?</style>', lambda tag: re.sub(
+    r'#hotel(?:Screen|List)\b',
+    lambda selector: f':is({selector[0]},{hotel_selectors[selector[0]]})', tag[0]
+), html, flags=re.S)
 
 for name in ('places.js','places.css'):
     copyfile(Path('scripts') / name, assets / name)

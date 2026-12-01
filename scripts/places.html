@@ -1,12 +1,12 @@
 <section id="placesScreen" class="screen">
-  <div class="wrap places-wrap">
+  <div class="wrap">
     <header class="places-header">
       <h2 class="title">Places Visited</h2>
       <button type="button" id="placesAdd" aria-label="Add a place" title="Add a place">+</button>
     </header>
     <input id="placesSearch" class="search" type="search" aria-label="Search places or cities" placeholder="Search places or cities…">
-    <div id="placesFilters" class="place-categories" role="group" aria-label="Filter visited places"></div>
-    <div id="placesList" class="places-list"></div>
+    <div id="placesFilters" class="filters" role="group" aria-label="Filter visited places"></div>
+    <div id="placesList" class="list"></div>
   </div>
 </section>
 <div id="placeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="placeFormTitle">
@@ -17,7 +17,7 @@
     </header>
     <fieldset class="place-category-field">
       <legend class="label">Category</legend>
-      <div id="placeCategories" class="place-categories"></div>
+      <div id="placeCategories" class="filters"></div>
     </fieldset>
     <div class="grid">
       <label class="full"><span id="placeNameLabel" class="label">Place name</span><input id="placeName" class="field" required></label>
