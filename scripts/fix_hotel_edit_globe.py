@@ -16,6 +16,27 @@ replace(
     """const hotelEditsKey='voyages_hotel_edits_v1';
 let hotelEdits={};
 try{hotelEdits=JSON.parse(localStorage.getItem(hotelEditsKey)||'{}')||{}}catch{}
+// Keep stable hotel slots because older backups and photos refer to their indices.
+const hotelDeletionsKey='voyages_deleted_hotel_uids_v1';
+function hotelDeletionSet(value){
+ return new Set(Array.isArray(value)?value.filter(id=>typeof id==='string'):[]);
+}
+let deletedHotels=new Set();
+try{deletedHotels=hotelDeletionSet(JSON.parse(localStorage.getItem(hotelDeletionsKey)))}catch{}
+function hotelIsVisible(h){return !deletedHotels.has(h._uid);}
+window.deleteHotel=index=>{
+ const hotel=HOTELS[index];
+ if(!hotel||!hotelIsVisible(hotel))return;
+ if(!confirm(`Delete the stay at ${hotel.n} (${hotel.dates||hotel.date})?`))return;
+ const next=new Set(deletedHotels).add(hotel._uid);
+ try{localStorage.setItem(hotelDeletionsKey,JSON.stringify([...next]));}
+ catch{alert('Unable to delete this hotel stay.');return;}
+ deletedHotels=next;
+ if(openHotelId===index)openHotelId=null;
+ renderHotels();
+ renderFlatMap();
+ toast('Hotel stay deleted');
+};
 let hotelEditIndex=null;
 function hotelNotesValue(h){
  const legacy=h._legacyNoteKey||hotelLegacyNoteKey(h);
@@ -35,8 +56,11 @@ replace(
 )
 replace(
     "Save memories</button></div></div>",
-    """Save memories</button><button type="button" class="mini" onclick="editHotel(${HOTELS.indexOf(x)})">Edit</button></div></div>""",
+    """Save memories</button><button type="button" class="mini" onclick="editHotel(${HOTELS.indexOf(x)})">Edit</button><button type="button" class="mini danger" onclick="deleteHotel(${HOTELS.indexOf(x)})">Delete</button></div></div>""",
 )
+replace('let arr=[...HOTELS].sort(', 'let arr=HOTELS.filter(hotelIsVisible).sort(')
+assert html.count('...HOTELS.filter(x=>Number.isFinite(')==2
+html=html.replace('...HOTELS.filter(x=>Number.isFinite(', '...HOTELS.filter(x=>hotelIsVisible(x)&&Number.isFinite(')
 replace(
     '<label><span class="label">Month *</span><select id="newHotelMonth"',
     '''<label><span class="label">Arrival date (optional)</span><input id="newHotelArrival" type="date" min="1900-01-01" max="2100-12-31" class="field" style="color-scheme:dark"></label>
@@ -95,7 +119,7 @@ function resetHotelForm(){
 }
 window.editHotel=index=>{
  const h=HOTELS[index];
- if(!h)return;
+ if(!h||!hotelIsVisible(h))return;
  resetHotelForm();
  editId=null;
  hotelEditIndex=index;
@@ -225,11 +249,11 @@ replace(
     "hotelPhotos:HOTELS.map((_,i)=>localStorage.getItem('voyages_hotel_photo_'+i)||''),",
     """hotelPhotos:HOTELS.map((h,i)=>localStorage.getItem('voyages_hotel_photo_uid_'+encodeURIComponent(h._uid))||
     localStorage.getItem('voyages_hotel_photo_'+i)||''),
-  hotelEdits,""",
+  hotelEdits,deletedHotelUids:[...deletedHotels],""",
 )
 replace(
     "const oldItems=items,oldCustom=HOTELS.filter(x=>x._custom);",
-    "const oldItems=items,oldHotels=HOTELS.map(h=>({...h})),oldEdits=hotelEdits;",
+    "const oldItems=items,oldHotels=HOTELS.map(h=>({...h})),oldEdits=hotelEdits,oldDeletions=deletedHotels;",
 )
 replace(
     "HOTELS.push(...data.customHotels.map(x=>({...x,_custom:true})));",
@@ -238,7 +262,9 @@ replace(
 )
 replace(
     "   for(let i=0;i<HOTELS.length;i++){\n    const p=data.hotelPhotos[i]||'';",
-    """   if(data.hotelEdits&&typeof data.hotelEdits==='object'&&!Array.isArray(data.hotelEdits)){
+    """   deletedHotels=hotelDeletionSet(data.deletedHotelUids);
+   localStorage.setItem(hotelDeletionsKey,JSON.stringify([...deletedHotels]));
+   if(data.hotelEdits&&typeof data.hotelEdits==='object'&&!Array.isArray(data.hotelEdits)){
     hotelEdits=data.hotelEdits;
     localStorage.setItem(hotelEditsKey,JSON.stringify(hotelEdits));
     // Restore the original details for previously edited built-in rows.
@@ -266,6 +292,7 @@ replace(
     """   for(let i=HOTELS.length-1;i>=0;i--)if(HOTELS[i]._custom)HOTELS.splice(i,1);
    HOTELS.push(...oldCustom);""",
     """   hotelEdits=oldEdits;
+   deletedHotels=oldDeletions;
    HOTELS.splice(0,HOTELS.length,...oldHotels);""",
 )
 
@@ -300,4 +327,11 @@ replace(
 assert html.count('COUNTRIES.find(x=>x.id===id)')==2
 html=html.replace('COUNTRIES.find(x=>x.id===id)', 'globeCountries.find(x=>x.id===id)')
 replace('const available=COUNTRIES.filter', 'const available=globeCountries.filter')
+replace(
+    "else {countrySelect.value='';activeCountry='';}",
+    """else {
+     countrySelect.value='';activeCountry='';
+     if(old)$('mapDetails').textContent='Choose a country or tap its gold marker to explore.';
+   }""",
+)
 path.write_text(html, encoding="utf-8")
