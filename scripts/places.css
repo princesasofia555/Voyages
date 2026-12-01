@@ -10,15 +10,12 @@
 .place-category-field { padding: 0; margin: 15px 0; border: 0; }
 #placeCategories { padding: 5px 0 7px; flex-wrap: wrap; gap: 6px; }
 .place-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: middle; flex: none; color: var(--place-ink, #8b5f47); }
-.place-icon--castles { --place-ink: #926040; --place-light: #e0bc8a; }
-.place-icon--churches { --place-ink: #775a6e; --place-light: #d8b9d0; }
-.place-icon--shows { --place-ink: #94455b; --place-light: #e1a4b7; }
-.place-icon--museums,.place-icon--all { --place-ink: #526f76; --place-light: #b6d1d0; }
-.place-icon--landmarks { --place-ink: #5d637c; --place-light: #bcc2e0; }
-.place-icon--nature { --place-ink: #536846; --place-light: #c1d1ab; }
+.place-icon--all { --place-ink: #526f76; --place-light: #b6d1d0; }
 .place-icon--other { --place-light: #e1be9d; }
 #placesFilters .place-icon,#placeCategories .place-icon,#mapDetails .place-icon,.mapCategory .place-icon { color: var(--place-light,#e1be9d); }
 #placesFilters .chip.on .place-icon,#placeCategories .chip.on .place-icon { color: #fff2db; }
+#placesFilters .place-illustration,#placeCategories .place-illustration { width: 25px; height: 22px; }
+.place-illustration { object-fit: contain; }
 #placesList .place-category-mark .place-icon { width: 58%; height: auto; }
 #placesList .rowBtn .visual img { cursor: pointer; }
 .place-venue { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 3px; }
