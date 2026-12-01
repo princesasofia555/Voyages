@@ -16,7 +16,13 @@
       <button id="placeClose" type="button" class="mini" aria-label="Close">✕</button>
     </header>
     <div class="grid">
-      <label class="full"><span class="label">Place category *</span><select id="placeCategories" class="field" required></select></label>
+      <div class="full">
+        <span class="label" id="placeCategoriesLabel">Place categories *</span>
+        <details id="placeCategoryMenu">
+          <summary class="field" aria-labelledby="placeCategoriesLabel placeCategorySummary"><span id="placeCategorySummary">Choose categories</span></summary>
+          <div id="placeCategories" role="group" aria-labelledby="placeCategoriesLabel"></div>
+        </details>
+      </div>
       <label class="full"><span id="placeNameLabel" class="label">Place name</span><input id="placeName" class="field" required></label>
       <label id="placeVenueField" class="full" hidden><span class="label">Venue</span><input id="placeVenue" class="field"></label>
       <label><span class="label">City / Country</span><input id="placeCity" class="field" required></label>

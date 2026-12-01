@@ -17,14 +17,21 @@ let editingPlaceId = null;
 let placeSaving = false;
 
 function parsePlaceVisits(value) {
-  const fields = ['id', 'name', 'category', 'city', 'venue', 'date', 'notes', 'photo'];
+  const fields = ['id', 'name', 'city', 'venue', 'date', 'notes', 'photo'];
   if (!Array.isArray(value) || !value.every(place => place &&
       fields.every(key => typeof place[key] === 'string') &&
-      place.id && place.name && Object.hasOwn(placeCategories, place.category) &&
+      place.id && place.name &&
       /^\d{2}\.\d{2}\.\d{4}$/.test(place.date) &&
       (!place.photo || /^data:image\//i.test(place.photo)))) throw Error('Invalid place visits');
   if (new Set(value.map(place => place.id)).size !== value.length) throw Error('Duplicate place visits');
-  return value;
+  return value.map(place => {
+    const categories = place.categories ?? [place.category];
+    if (!Array.isArray(categories) || !categories.length ||
+        !categories.every(category => typeof category === 'string' && Object.hasOwn(placeCategories, category))) {
+      throw Error('Invalid place categories');
+    }
+    return {...place, category:categories[0], categories:[...new Set(categories)]};
+  });
 }
 try {
   placeVisits = parsePlaceVisits(JSON.parse(localStorage.getItem(placesStorageKey) || '[]'));
@@ -54,13 +61,14 @@ function placeDateForInput(date) {
 function renderPlaces() {
   const query = $('placesSearch').value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const filtered = placeVisits.filter(place =>
-    (placeFilter === 'all' || place.category === placeFilter) &&
+    (placeFilter === 'all' || place.categories.includes(placeFilter)) &&
     [place.name, place.city, place.venue].join(' ').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(query)
   ).sort((a,b) => placeDateForInput(b.date).localeCompare(placeDateForInput(a.date)));
   updatePlaceButtons($('placesFilters'), placeFilter);
   $('placesList').innerHTML = filtered.map(place => {
     const id = esc(place.id);
-    const icon = placeIcon(place.category);
+    const icons = place.categories.map(placeIcon).join('');
+    const columns = place.categories.length > 4 ? 3 : place.categories.length > 1 ? 2 : 1;
     const location = memoriesLocationTwoLines(place.city);
     const photo = place.photo ? `<img alt="" src="${esc(place.photo)}" loading="lazy">` : '<span class="visualMark"><small>Add a photo</small></span>';
     return `<article class="row place-card" data-place-id="${id}">
@@ -70,11 +78,12 @@ function renderPlaces() {
           <span class="name">${esc(place.name)}</span>
           <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
           <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
-          <span class="hotel-plaque-wrap place-category-mark" aria-hidden="true">${icon}</span>
+          <span class="hotel-plaque-wrap place-category-mark" aria-hidden="true"><span class="place-category-icons" data-columns="${columns}">${icons}</span></span>
         </span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${openPlaceId === place.id ? `<div class="detail place-detail"><h3>My Memories</h3>
+        <div class="place-category-labels">${place.categories.map(category => placeCategories[category]).join(' · ')}</div>
         <p>${esc(place.notes || 'No notes yet.')}</p>
         <div class="actions"><button type="button" class="mini" data-place-action="edit">Edit</button><button type="button" class="mini danger" data-place-action="delete">Delete</button></div>
       </div>` : ''}
@@ -82,8 +91,14 @@ function renderPlaces() {
   }).join('') || `<p class="places-empty">${placeVisits.length ? 'No matching visits.' : 'Use + to add your first visit.'}</p>`;
 }
 
-function updatePlaceFormCategory() {
-  const isShow = $('placeCategories').value === 'shows';
+function selectedPlaceCategories() {
+  return [...$('placeCategories').querySelectorAll('input:checked')].map(input => input.value);
+}
+
+function updatePlaceFormCategories() {
+  const selected = selectedPlaceCategories();
+  $('placeCategorySummary').textContent = selected.map(category => placeCategories[category]).join(', ') || 'Choose categories';
+  const isShow = selected.includes('shows');
   $('placeNameLabel').textContent = isShow ? 'Show title' : 'Place name';
   $('placeVenueField').hidden = !isShow;
 }
@@ -98,8 +113,12 @@ function openPlaceForm(place) {
   $('placeCity').value = place?.city || '';
   $('placeDate').value = place ? placeDateForInput(place.date) : '';
   $('placeNotes').value = place?.notes || '';
-  $('placeCategories').value = place?.category || (placeFilter === 'all' ? '' : placeFilter);
-  updatePlaceFormCategory();
+  const categories = place?.categories || [placeFilter];
+  $('placeCategories').querySelectorAll('input').forEach(input => {
+    input.checked = categories.includes(input.value);
+  });
+  $('placeCategoryMenu').open = false;
+  updatePlaceFormCategories();
   $('placeModal').classList.remove('hidden');
 }
 
@@ -129,10 +148,11 @@ function initPlaces() {
     `<button type="button" class="chip" data-place-category="${key}" aria-pressed="false">${placeIcon(key)}<span>${label}</span></button>`
   ).join('');
   const categories = Object.entries(placeCategories);
-  $('placesFilters').innerHTML = buttons([['all','All visits'], ...categories.filter(([id])=>id!=='other')]);
-  $('placeCategories').innerHTML = '<option value="" disabled>Choose a category</option>' +
-    categories.map(([id,label]) => `<option value="${id}">${label}</option>`).join('');
-  $('placeCategories').onchange = updatePlaceFormCategory;
+  $('placesFilters').innerHTML = buttons([['all','All visits'], ...categories]);
+  $('placeCategories').innerHTML = categories.map(([id,label]) =>
+    `<label><input type="checkbox" value="${id}">${placeIcon(id)}<span>${label}</span></label>`
+  ).join('');
+  $('placeCategories').onchange = updatePlaceFormCategories;
   $('placesAdd').onclick = () => openPlaceForm();
   $('placesSearch').oninput = renderPlaces;
   $('placesFilters').onclick = event => {
@@ -178,15 +198,15 @@ function initPlaces() {
     const name = $('placeName').value.trim();
     const city = $('placeCity').value.trim();
     const date = $('placeDate').value.split('-').reverse().join('.');
-    const category = $('placeCategories').value;
-    if (!Object.hasOwn(placeCategories, category) || !name || !city || !/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
+    const categories = selectedPlaceCategories();
+    if (!categories.length || !name || !city || !/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
       toast('Choose a category and enter a name, city and date.');
       return;
     }
     const place = {
       id:old?.id || 'place-'+Date.now()+'-'+Math.random().toString(36).slice(2),
-      name, city, date, category,
-      venue:category === 'shows' ? $('placeVenue').value.trim() : '',
+      name, city, date, category:categories[0], categories,
+      venue:categories.includes('shows') ? $('placeVenue').value.trim() : '',
       notes:$('placeNotes').value.trim(), photo:old?.photo || '',
       ...(memoriesHotelCoordinates(city,name,old) || {lat:null,lon:null,globeCountry:''}),
     };
@@ -204,7 +224,7 @@ function initPlaces() {
       $('placeSave').disabled = false;
     }
     closePlaceForm();
-    if (placeFilter !== 'all' && placeFilter !== place.category) placeFilter = 'all';
+    if (placeFilter !== 'all' && !place.categories.includes(placeFilter)) placeFilter = 'all';
     $('placesSearch').value = '';
     openPlaceId = place.id;
     renderPlaces();
