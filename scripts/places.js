@@ -17,6 +17,7 @@ let placeFilter = 'all';
 let openPlaceId = null;
 let editingPlaceId = null;
 let placeSaving = false;
+let placeCategoryOrder = [];
 
 function parsePlaceVisits(value) {
   const fields = ['id', 'name', 'city', 'venue', 'date', 'notes', 'photo'];
@@ -70,18 +71,18 @@ function renderPlaces() {
   $('placesList').innerHTML = filtered.map(place => {
     const id = esc(place.id);
     const icons = place.categories.map(placeIcon).join('');
-    const columns = place.categories.length > 4 ? 3 : place.categories.length > 1 ? 2 : 1;
+    const iconLayout = place.categories.length === 1 ? 'one-icon' : place.categories.length === 2 ? 'two-icons' : 'many-icons';
     const location = memoriesLocationTwoLines(place.city);
     const photo = place.photo ? `<img alt="" src="${esc(place.photo)}" loading="lazy">` : '<span class="visualMark"><small>Add a photo</small></span>';
     return `<article class="row place-card" data-place-id="${id}">
-      <button type="button" class="rowBtn place-open" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
+      <button type="button" class="rowBtn place-open ${iconLayout}" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
         <span class="visual">${photo}</span>
         <span class="cardInfo">
           <span class="name">${esc(place.name)}</span>
           <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
           <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
-          <span class="hotel-plaque-wrap place-category-mark" aria-hidden="true"><span class="place-category-icons" data-columns="${columns}">${icons}</span></span>
         </span>
+        <span class="place-category-icons" aria-hidden="true">${icons}</span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${openPlaceId === place.id ? `<div class="detail place-detail"><h3>My Memories</h3>
@@ -94,7 +95,8 @@ function renderPlaces() {
 }
 
 function selectedPlaceCategories() {
-  return [...$('placeCategories').querySelectorAll('input:checked')].map(input => input.value);
+  const checked = new Set([...$('placeCategories').querySelectorAll('input:checked')].map(input => input.value));
+  return [...placeCategoryOrder.filter(category => checked.delete(category)), ...checked];
 }
 
 function updatePlaceFormCategories() {
@@ -116,6 +118,7 @@ function openPlaceForm(place) {
   $('placeDate').value = place ? placeDateForInput(place.date) : '';
   $('placeNotes').value = place?.notes || '';
   const categories = place?.categories || [placeFilter];
+  placeCategoryOrder = categories;
   $('placeCategories').querySelectorAll('input').forEach(input => {
     input.checked = categories.includes(input.value);
   });
@@ -159,7 +162,10 @@ function initPlaces() {
   $('placeCategories').innerHTML = categories.map(([id,label]) =>
     `<label><input type="checkbox" value="${id}">${placeIcon(id)}<span>${label}</span></label>`
   ).join('');
-  $('placeCategories').onchange = updatePlaceFormCategories;
+  $('placeCategories').onchange = () => {
+    placeCategoryOrder = selectedPlaceCategories();
+    updatePlaceFormCategories();
+  };
   $('placesAdd').onclick = () => openPlaceForm();
   $('placesSearch').oninput = renderPlaces;
   $('placesFilters').onclick = event => {
