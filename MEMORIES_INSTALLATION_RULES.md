@@ -1,32 +1,30 @@
 # MEMORIES — PERMANENT INSTALLATION RULES
 
-**User-approved mandatory rule — 18 November 2026**
-
 ## Permanent APK signing key
 
 **User-approved mandatory rule — 1 December 2026**
 
-- Sign every Memories APK, including test builds and separate installations, with the same permanent release key configured in the GitHub Actions secrets.
+- Sign every Memories APK with the same permanent release key configured in GitHub Actions. The purpose of keeping this key is to let Android update the installed app in place and preserve its data.
 - Before delivering any APK, run `apksigner verify --print-certs` and check that its signing certificate SHA-256 digest is `e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4`.
 - If the permanent key is unavailable or the certificate differs, pause delivery until the same key is available. Keep the private key and its credentials in GitHub Actions secrets or approved private storage.
 
-## Updates do not work
+## Update the installed app in place
 
-- **NEVER send a Memories APK/link that requires updating an existing installation.**
-- Never tell the user to tap **Update / Mettre à jour**.
-- Every test or replacement APK must be clearly identified as a **new, separate installation** with a distinct Android `applicationId`, and must not overwrite any installed Memories app.
-- **NEVER ask the user to uninstall Memories V3, clear its storage, or erase experiences or photos.**
-- Before sharing any APK, inspect its `applicationId`, verify it does not collide with any known installed Memories version, and confirm that the build succeeded.
-- When a package has been installed already, **do not distribute another APK with the same package ID as a purported update**, even if the version number increases. Use a distinct package ID for the next test build unless a reliable, explicitly approved upgrade path is established.
-- Keep backups and existing installations intact. A new installation has separate private data and does **not** automatically migrate experiences or photos; never claim otherwise.
-- Do not send workflow links or APK download links before confirming that the APK is meant for a new installation rather than an update.
-- Clearly distinguish compilation success from testing on the user's Android tablet.
-- This rule applies to **today and all future Memories work**.
+**User-approved mandatory rule — 1 December 2026**
 
-## Current known package identities
+- Deliver Memories releases as in-place updates by default. A separate installation is allowed only when the user explicitly asks for one.
+- Build the update with the exact Android `applicationId` of the app the user wants to update, the same signing certificate as the installed app, and a strictly higher `versionCode`. A different `applicationId` creates a separate app even when both APKs use the same key.
+- Before delivery, identify the target installation and compare its `applicationId`, certificate SHA-256 digest, and `versionCode` with the new APK. If the target is uncertain or its signing certificate differs from the permanent certificate, resolve the mismatch before delivering an update. Do not switch the package ID as a workaround.
+- Preserve existing data and backups. Never ask the user to uninstall the existing app, clear its storage, or erase experiences or photos to accept an update.
+- Clearly distinguish an APK that passes build and metadata checks from an in-place update tested on the user's tablet.
+
+## Historical package identities
 
 - V3 test: `com.sofiamagalhaes.memories.v3test`
 - First V4 test: `com.sofiamagalhaes.memories.v4`
-- For a subsequent V4 test, choose a **new** `applicationId` rather than attempting to update `com.sofiamagalhaes.memories.v4`.
+- V4 signed GitHub builds: `com.sofiamagalhaes.memories`
+- Hotels and globe APK delivered as a separate installation: `com.sofiamagalhaes.memories.hotelglobe`
 
-**Before shipping: check this file and explicitly confirm the package is a fresh installation.**
+Use the identity of the actual target installation. These historical entries do not identify which app is installed on the tablet.
+
+Android platform requirements are documented in [How app updates work](https://developer.android.com/google/play/app-updates).
