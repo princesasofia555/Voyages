@@ -2,6 +2,14 @@
 
 **User-approved mandatory rule — 18 November 2026**
 
+## Permanent APK signing key
+
+**User-approved mandatory rule — 1 December 2026**
+
+- Sign every Memories APK, including test builds and separate installations, with the same permanent release key configured in the GitHub Actions secrets.
+- Before delivering any APK, run `apksigner verify --print-certs` and check that its signing certificate SHA-256 digest is `e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4`.
+- If the permanent key is unavailable or the certificate differs, pause delivery until the same key is available. Keep the private key and its credentials in GitHub Actions secrets or approved private storage.
+
 ## Updates do not work
 
 - **NEVER send a Memories APK/link that requires updating an existing installation.**
