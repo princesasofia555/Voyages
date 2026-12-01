@@ -39,6 +39,8 @@ replace("if(e.target.closest('button,a,input,select,textarea,label,form,[role=\"
         "if(e.target.closest('button,a,input,select,textarea,label,form,[role=\"button\"],.card,.place-card,")
 replace('data-kind="hotel">📍 Hotels</button>',
         'data-kind="hotel">📍 Hotels</button><button type="button" class="mapCategory" data-kind="place">Places</button>')
+replace('<span class="num">${i+1}</span>', '')
+replace('<span class="num">${x._n}</span>', '')
 replace("kind:'hotel',item:x}))];", "kind:'hotel',item:x})),...placeMapPoints()];")
 replace("const hotelCountry=p.kind==='hotel'&&(p.item?.globeCountry||hotelCityInput(p.city).country);\n   if(hotelCountry)return hotelCountry;",
         """const locationCountry=p.kind!=='restaurant'&&(p.item?.globeCountry||hotelCityInput(p.city).country);

@@ -1,11 +1,5 @@
 .places-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 #placesScreen .places-header { padding-right: 52px; }
-#placesAdd {
-  width: 43px; height: 43px; flex: none; display: grid; place-items: center; margin-top: 2px;
-  border: 1px solid #d9ad60; border-radius: 50%;
-  background: radial-gradient(circle at 32% 22%,#7e3655,#351022 72%); color: #ffe4aa;
-  font: 29px/1 Georgia,serif;
-}
 #placesFilters .chip { display: inline-flex; align-items: center; gap: 7px; flex: none; }
 .place-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: middle; flex: none; color: var(--place-ink, #8b5f47); }
 .place-icon--all { --place-ink: #526f76; --place-light: #b6d1d0; }
@@ -14,14 +8,28 @@
 #placesFilters .chip.on .place-icon { color: #fff2db; }
 #placesFilters .place-illustration { width: 38px; height: 32px; }
 .place-illustration { object-fit: contain; }
-#placesList { --place-card-icon-size: 104px; --place-card-icon-gap: 5px; }
+#placesList { --place-card-icon-size: 114px; --place-card-icon-gap: 5px; --place-photo-height: 152px; }
+#placesScreen #placesList .place-open .visual { min-height: var(--place-photo-height) !important; }
+.place-card-footer {
+  position: absolute; grid-column: 2 / -1; left: 14px; right: 24px; bottom: 10px;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
+}
+#placesScreen #placesList .place-card-footer .hotel-visit-date { position: static !important; flex: none; }
 .place-category-icons {
-  position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--place-card-icon-gap);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--place-card-icon-gap);
 }
 #placesList .place-category-icons .place-icon {
   width: var(--place-card-icon-size); height: var(--place-card-icon-size); flex: none;
+  transform: translateY(var(--place-icon-baseline, 0));
 }
+/* Account for the transparent padding below the artwork on the card baseline. */
+#placesList .place-icon--ball { --place-icon-baseline: 2%; }
+#placesList .place-icon--castles { --place-icon-baseline: 9%; }
+#placesList .place-icon--churches { --place-icon-baseline: 4%; }
+#placesList .place-icon--landmarks { --place-icon-baseline: 5%; }
+#placesList .place-icon--museums { --place-icon-baseline: 18%; }
+#placesList .place-icon--nature { --place-icon-baseline: 11%; }
+#placesList .place-icon--shows { --place-icon-baseline: 2%; }
 #placesScreen #placesList .two-icons .cardInfo {
   padding-right: calc(2 * var(--place-card-icon-size) + var(--place-card-icon-gap) + 23px) !important;
 }
@@ -29,25 +37,30 @@
   height: auto !important; grid-template-rows: auto auto !important;
 }
 #placesScreen #placesList .many-icons .cardInfo { padding-right: 12px !important; }
-.many-icons .place-category-icons {
-  position: static; transform: none; grid-column: 1 / -1; grid-row: 2;
-  padding: 0 12px 7px;
+.many-icons .place-card-footer {
+  position: static; grid-column: 1 / -1; grid-row: 2; padding: 0 14px 10px; justify-content: flex-end;
 }
 @media (max-width: 760px) {
-  #placesList { --place-card-icon-size: 82px; }
+  #placesList { --place-card-icon-size: 90px; }
   #placesScreen #placesList .two-icons {
     height: auto !important; grid-template-rows: auto auto !important;
   }
   #placesScreen #placesList .two-icons .cardInfo { padding-right: 12px !important; }
-  .two-icons .place-category-icons {
-    position: static; transform: none; grid-column: 1 / -1; grid-row: 2;
-    padding: 0 12px 7px;
+  .two-icons .place-card-footer {
+    position: static; grid-column: 1 / -1; grid-row: 2; padding: 0 14px 10px; justify-content: flex-end;
   }
 }
 @media (max-width: 520px) {
-  #placesList { --place-card-icon-size: 68px; }
-  .one-icon .place-category-icons { right: 15px; }
+  #placesList { --place-card-icon-size: 74px; }
+  .place-card-footer { left: 9px; right: 15px; bottom: 8px; }
+  #placesScreen #placesList .one-icon { height: auto !important; grid-template-rows: auto auto !important; }
+  #placesScreen #placesList .one-icon .cardInfo { padding-right: 12px !important; }
+  .one-icon .place-card-footer {
+    position: static; grid-column: 1 / -1; grid-row: 2; padding: 0 14px 10px;
+  }
 }
+@media (max-width: 700px) { #placesList { --place-photo-height: 145px; } }
+@media (max-width: 480px) { #placesList { --place-photo-height: 136px; } }
 .place-category-labels { margin-top: 5px; color: #e7c7a4; font-size: .875em; }
 #placeCategoryMenu summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
 #placeCategoryMenu summary::-webkit-details-marker { display: none; }

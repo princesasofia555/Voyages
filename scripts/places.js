@@ -80,9 +80,11 @@ function renderPlaces() {
         <span class="cardInfo">
           <span class="name">${esc(place.name)}</span>
           <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
-          <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
         </span>
-        <span class="place-category-icons" aria-hidden="true">${icons}</span>
+        <span class="place-card-footer">
+          <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
+          <span class="place-category-icons" aria-hidden="true">${icons}</span>
+        </span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${openPlaceId === place.id ? `<div class="detail place-detail"><h3>My Memories</h3>
@@ -91,7 +93,7 @@ function renderPlaces() {
         <div class="actions"><button type="button" class="mini" data-place-action="edit">Edit</button><button type="button" class="mini danger" data-place-action="delete">Delete</button></div>
       </div>` : ''}
     </article>`;
-  }).join('') || `<p class="places-empty">${placeVisits.length ? 'No matching visits.' : 'Use + to add your first visit.'}</p>`;
+  }).join('') || `<p class="places-empty">${placeVisits.length ? 'No matching visits.' : 'Use Add experience in the tools menu to add your first visit.'}</p>`;
 }
 
 function selectedPlaceCategories() {
@@ -166,7 +168,6 @@ function initPlaces() {
     placeCategoryOrder = selectedPlaceCategories();
     updatePlaceFormCategories();
   };
-  $('placesAdd').onclick = () => openPlaceForm();
   $('placesSearch').oninput = renderPlaces;
   $('placesFilters').onclick = event => {
     const button = event.target.closest('button[data-place-category]');
