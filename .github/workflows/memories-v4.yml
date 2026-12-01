@@ -73,6 +73,15 @@ jobs:
         run: |
           curl --fail --location --retry 3 --max-time 120 https://download.geonames.org/export/dump/cities500.zip -o "$RUNNER_TEMP/cities500.zip"
           python scripts/build_hotel_city_index.py "$RUNNER_TEMP/cities500.zip"
+      - name: Bundle square flag artwork for the circular globe pins
+        run: |
+          archive="$RUNNER_TEMP/flag-icons.tgz"
+          curl --fail --location --retry 3 --max-time 60 https://registry.npmjs.org/flag-icons/-/flag-icons-7.5.0.tgz -o "$archive"
+          printf '%s  %s\n' c0b80bf0e08006a60f56621d6bc49f8c7131f4d1fef6737a165a673431f4b518 "$archive" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/flag-icons"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/flag-icons" package/flags/1x1 package/LICENSE
+          mv "$RUNNER_TEMP/flag-icons/package/flags/1x1" app/src/main/assets/globe-flags
+          mv "$RUNNER_TEMP/flag-icons/package/LICENSE" app/src/main/assets/globe-flags/LICENSE.txt
       - name: Verify user-approved photo artwork on all three pages
         run: python scripts/verify_approved_photo_design.py
       - name: Keep source templates out of the signed APK
@@ -109,7 +118,7 @@ jobs:
           test -s "$APK"
           certificate="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$certificate" | grep -Fx 'Signer #1 certificate SHA-256 digest: e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4'
-          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='22'"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='23'"
       - name: Verify actual APK contains all requested fixes
         run: |
           python - <<'PY'
@@ -118,6 +127,7 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               html=z.read('assets/index.html').decode('utf-8')
               city_index=z.getinfo('assets/hotel-city-data.js')
+              assert all('assets/globe-flags/'+f in z.namelist() for f in ('fr.svg','ch.svg','gb.svg','pt.svg','LICENSE.txt'))
               assert not any(n.startswith('assets/Memories_') for n in z.namelist())
           checks={
             'backup bridge':'window.MemoriesAndroid.save(' in html,
@@ -135,6 +145,7 @@ jobs:
             'optional hotel stay dates':'id="newHotelArrival" type="date"' in html and 'id="newHotelDeparture" type="date"' in html and 'date,dates,arrivalDate,departureDate' in html,
             'all globe visits and back navigation':'const details=visits.map(v=>' in html and 'id="mapVisitList"' in html and 'detail.replaceChildren(...previousPanel);' in html,
             'open-drop flags':'ctx.bezierCurveTo(px+pinRadius*.50,headY+pinRadius*1.06' in html,
+            'round flags fill the circle':'ctx.drawImage(flag,px-pinRadius,headY-pinRadius,size,size)' in html,
             'three photo pages':'collage3Screen' in html,
             'unique restaurant editing IDs':'const find=id=>items.find(x=>String(x._uid)===String(id));' in html,
             'hide extra photo menus':'memories-v4-hide-extra-photo-tools' in html,

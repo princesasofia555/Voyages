@@ -54,9 +54,23 @@ assert s.count('id="closeGlobeGroup"')==1
 assert s.count('id="closeMapVisit"')==1
 assert 'font-size:18px">●' not in s and 'font-size:20px">●' not in s
 
-start=s.index('     // Capital city marker:')
+start=s.index(' const flagPinImages={};')
+end=s.index(' const COUNTRIES=[',start)
+s=s[:start]+''' const globeFlagImages=new Map();
+ function globeFlagImage(id){
+   if(!globeFlagImages.has(id)){
+     const image=new Image();
+     image.onload=()=>{dirty=true;};
+     image.src='globe-flags/'+id.toLowerCase()+'.svg';
+     globeFlagImages.set(id,image);
+   }
+   return globeFlagImages.get(id);
+ }
+'''+s[end:]
+start=s.index('     // High-resolution transparent pin artwork')
 end=s.index('     ctx.restore();\n   }\n }',start)
-s=s[:start]+'''     // Open-drop flag: a fine bezel and one tapered, off-center stroke.
+s=s[:start]+'''     const selected=activeCountry===c.id;
+     // Open-drop flag: a fine bezel and one tapered, off-center stroke.
      const pinRadius=(selected?5.05:4.65)*scale;
      const headY=py-8.9*scale;
      const tipX=px-pinRadius*.18, tipY=py+.6*scale;
@@ -76,22 +90,30 @@ s=s[:start]+'''     // Open-drop flag: a fine bezel and one tapered, off-center 
      ctx.bezierCurveTo(tipX-pinRadius*.045,tipY-pinRadius*.40,px+pinRadius*.38,headY+pinRadius*1.00,stemX-pinRadius*.09,stemY-pinRadius*.05);
      ctx.closePath();
      ctx.fill();
+     ctx.shadowBlur=0;
+     const flag=globeFlagImage(c.id);
+     ctx.save();
      ctx.beginPath();
      ctx.arc(px,headY,pinRadius,0,Math.PI*2);
-     ctx.fillStyle='#54201F';
-     ctx.fill();
+     ctx.clip();
+     if(flag.complete&&flag.naturalWidth){
+       const size=pinRadius*2;
+       ctx.drawImage(flag,px-pinRadius,headY-pinRadius,size,size);
+     }else{
+       ctx.fillStyle='#54201F';
+       ctx.fillRect(px-pinRadius,headY-pinRadius,pinRadius*2,pinRadius*2);
+       ctx.font=`${Math.round(pinRadius*1.80)}px "Noto Color Emoji","Segoe UI Emoji",sans-serif`;
+       ctx.textAlign='center';
+       ctx.textBaseline='middle';
+       ctx.fillStyle='#fff';
+       ctx.fillText(c.flag,px,headY+.22*scale);
+     }
+     ctx.restore();
+     ctx.beginPath();
+     ctx.arc(px,headY,pinRadius,0,Math.PI*2);
      ctx.strokeStyle=selected?'#FFEAC1':gold;
      ctx.lineWidth=(selected ? .56 : .43)*scale;
      ctx.stroke();
-     ctx.shadowBlur=0;
-     ctx.beginPath();
-     ctx.arc(px,headY,pinRadius-.25*scale,0,Math.PI*2);
-     ctx.clip();
-     ctx.font=`${Math.round(pinRadius*1.80)}px "Noto Color Emoji","Segoe UI Emoji",sans-serif`;
-     ctx.textAlign='center';
-     ctx.textBaseline='middle';
-     ctx.fillStyle='#fff';
-     ctx.fillText(c.flag,px,headY+.22*scale);
 '''+s[end:]
 order='   for(const c of available){'
 assert s.count(order)==1
