@@ -14,7 +14,6 @@ let placeVisits = [];
 let placeFilter = 'all';
 let openPlaceId = null;
 let editingPlaceId = null;
-let placeFormCategory = '';
 let placeSaving = false;
 
 function parsePlaceVisits(value) {
@@ -83,11 +82,10 @@ function renderPlaces() {
   }).join('') || `<p class="places-empty">${placeVisits.length ? 'No matching visits.' : 'Use + to add your first visit.'}</p>`;
 }
 
-function selectPlaceCategory(category) {
-  placeFormCategory = category;
-  updatePlaceButtons($('placeCategories'), category);
-  $('placeNameLabel').textContent = category === 'shows' ? 'Show title' : 'Place name';
-  $('placeVenueField').hidden = category !== 'shows';
+function updatePlaceFormCategory() {
+  const isShow = $('placeCategories').value === 'shows';
+  $('placeNameLabel').textContent = isShow ? 'Show title' : 'Place name';
+  $('placeVenueField').hidden = !isShow;
 }
 
 function openPlaceForm(place) {
@@ -100,7 +98,8 @@ function openPlaceForm(place) {
   $('placeCity').value = place?.city || '';
   $('placeDate').value = place ? placeDateForInput(place.date) : '';
   $('placeNotes').value = place?.notes || '';
-  selectPlaceCategory(place?.category || (placeFilter === 'all' ? '' : placeFilter));
+  $('placeCategories').value = place?.category || (placeFilter === 'all' ? '' : placeFilter);
+  updatePlaceFormCategory();
   $('placeModal').classList.remove('hidden');
 }
 
@@ -131,7 +130,9 @@ function initPlaces() {
   ).join('');
   const categories = Object.entries(placeCategories);
   $('placesFilters').innerHTML = buttons([['all','All visits'], ...categories.filter(([id])=>id!=='other')]);
-  $('placeCategories').innerHTML = buttons(categories);
+  $('placeCategories').innerHTML = '<option value="" disabled>Choose a category</option>' +
+    categories.map(([id,label]) => `<option value="${id}">${label}</option>`).join('');
+  $('placeCategories').onchange = updatePlaceFormCategory;
   $('placesAdd').onclick = () => openPlaceForm();
   $('placesSearch').oninput = renderPlaces;
   $('placesFilters').onclick = event => {
@@ -140,10 +141,6 @@ function initPlaces() {
       placeFilter = button.dataset.placeCategory;
       renderPlaces();
     }
-  };
-  $('placeCategories').onclick = event => {
-    const button = event.target.closest('button[data-place-category]');
-    if (button) selectPlaceCategory(button.dataset.placeCategory);
   };
   $('placeClose').onclick = closePlaceForm;
   $('placeModal').onclick = event => {
@@ -181,14 +178,15 @@ function initPlaces() {
     const name = $('placeName').value.trim();
     const city = $('placeCity').value.trim();
     const date = $('placeDate').value.split('-').reverse().join('.');
-    if (!placeFormCategory || !name || !city || !/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
+    const category = $('placeCategories').value;
+    if (!Object.hasOwn(placeCategories, category) || !name || !city || !/^\d{2}\.\d{2}\.\d{4}$/.test(date)) {
       toast('Choose a category and enter a name, city and date.');
       return;
     }
     const place = {
       id:old?.id || 'place-'+Date.now()+'-'+Math.random().toString(36).slice(2),
-      name, city, date, category:placeFormCategory,
-      venue:placeFormCategory === 'shows' ? $('placeVenue').value.trim() : '',
+      name, city, date, category,
+      venue:category === 'shows' ? $('placeVenue').value.trim() : '',
       notes:$('placeNotes').value.trim(), photo:old?.photo || '',
       ...(memoriesHotelCoordinates(city,name,old) || {lat:null,lon:null,globeCountry:''}),
     };

@@ -15,11 +15,8 @@
       <h2 id="placeFormTitle">Add a place</h2>
       <button id="placeClose" type="button" class="mini" aria-label="Close">✕</button>
     </header>
-    <fieldset class="place-category-field">
-      <legend class="label">Category</legend>
-      <div id="placeCategories" class="filters"></div>
-    </fieldset>
     <div class="grid">
+      <label class="full"><span class="label">Place category *</span><select id="placeCategories" class="field" required></select></label>
       <label class="full"><span id="placeNameLabel" class="label">Place name</span><input id="placeName" class="field" required></label>
       <label id="placeVenueField" class="full" hidden><span class="label">Venue</span><input id="placeVenue" class="field"></label>
       <label><span class="label">City / Country</span><input id="placeCity" class="field" required></label>
