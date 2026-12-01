@@ -1,5 +1,13 @@
 let hotelCountryAliases;
 
+// GeoNames 7287511 (Vullierens) and 3022523 (Creully).
+const localCityOptions = {
+  vullierens: {CH: [46.57344, 6.48081]},
+  creullysurseulles: {FR: [49.28478, -0.53976]},
+  creullysurseullesnormandie: {FR: [49.28478, -0.53976]},
+  creullysurseullesnormandy: {FR: [49.28478, -0.53976]},
+};
+
 const portugalIslands = [
   {id: 'PT-MA', name: 'Madeira', alias: /\b(?:madeira|madere)\b/i,
     lat: 32.6657, lon: -16.9255, bounds: [32.2, 33.3, -17.5, -15.9]},
@@ -18,6 +26,7 @@ function hotelLocationKey(value) {
 }
 
 function hotelCityOptions(key) {
+  if (Object.hasOwn(localCityOptions, key)) return localCityOptions[key];
   const section = window.memoriesHotelCityData?.[1]?.[key.slice(0, 2)];
   if (!section) return null;
   const target = '\n' + key + '\t';

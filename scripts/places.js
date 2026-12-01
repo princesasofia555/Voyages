@@ -3,6 +3,8 @@ const placeCategories = {
   castles: 'Castles',
   churches: 'Churches',
   shows: 'Shows',
+  ball: 'Ball',
+  candlelight: 'Candlelight',
   museums: 'Museums',
   landmarks: 'Landmarks',
   nature: 'Gardens',
@@ -98,9 +100,9 @@ function selectedPlaceCategories() {
 function updatePlaceFormCategories() {
   const selected = selectedPlaceCategories();
   $('placeCategorySummary').textContent = selected.map(category => placeCategories[category]).join(', ') || 'Choose categories';
-  const isShow = selected.includes('shows');
-  $('placeNameLabel').textContent = isShow ? 'Show title' : 'Place name';
-  $('placeVenueField').hidden = !isShow;
+  const isEvent = selected.some(category => ['shows','ball','candlelight'].includes(category));
+  $('placeNameLabel').textContent = isEvent ? 'Event title' : 'Place name';
+  $('placeVenueField').hidden = !isEvent;
 }
 
 function openPlaceForm(place) {
@@ -132,6 +134,11 @@ function writePlaceVisits(next) {
 }
 
 function placeMapPoints() {
+  placeVisits.forEach(place => {
+    if (memoriesGeoValid(place)) return;
+    const location = memoriesHotelCoordinates(place.city, place.name);
+    if (location) Object.assign(place, location);
+  });
   return placeVisits.filter(memoriesGeoValid).map(place => ({
     name:place.name, city:place.city, date:place.date, kind:'place',
     lat:Number(place.lat), lon:Number(place.lon), item:place,
@@ -206,7 +213,7 @@ function initPlaces() {
     const place = {
       id:old?.id || 'place-'+Date.now()+'-'+Math.random().toString(36).slice(2),
       name, city, date, category:categories[0], categories,
-      venue:categories.includes('shows') ? $('placeVenue').value.trim() : '',
+      venue:$('placeVenueField').hidden ? '' : $('placeVenue').value.trim(),
       notes:$('placeNotes').value.trim(), photo:old?.photo || '',
       ...(memoriesHotelCoordinates(city,name,old) || {lat:null,lon:null,globeCountry:''}),
     };
