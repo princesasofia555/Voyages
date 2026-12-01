@@ -76,11 +76,10 @@ function renderPlaces() {
   $('placesList').innerHTML = filtered.map(place => {
     const id = esc(place.id);
     const icons = place.categories.map(placeIcon).join('');
-    const iconLayout = place.categories.length === 1 ? 'one-icon' : place.categories.length === 2 ? 'two-icons' : 'many-icons';
     const location = memoriesLocationTwoLines(place.city);
     const photo = place.photo ? `<img alt="" src="${esc(place.photo)}" loading="lazy">` : '<span class="visualMark"><small>Add a photo</small></span>';
     return `<article class="row place-card" data-place-id="${id}">
-      <button type="button" class="rowBtn place-open ${iconLayout}" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
+      <button type="button" class="rowBtn place-open" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
         <span class="visual">${photo}</span>
         <span class="cardInfo">
           <span class="place-card-text">

@@ -10,64 +10,54 @@
 .place-illustration { object-fit: contain; }
 #placesList {
   --place-card-icon-height: 98px;
-  --place-card-min-height: 166px;
+  --place-card-height: 176px;
   --place-card-inset: 14px;
 }
 #placesScreen #placesList .place-open {
-  height: auto !important;
-  min-height: var(--place-card-min-height) !important;
-  grid-template-rows: minmax(var(--place-card-min-height),auto) !important;
+  height: var(--place-card-height) !important;
+  min-height: var(--place-card-height) !important;
+  grid-template-rows: minmax(0,1fr) !important;
 }
 #placesScreen #placesList .place-open .visual { min-height: 0 !important; }
 #placesScreen #placesList .place-open .cardInfo {
   display: grid !important;
-  grid-template-columns: minmax(min-content,1fr) max-content;
-  grid-template-rows: 1fr auto;
-  gap: 9px 12px;
+  grid-template-columns: minmax(0,1fr) max-content;
+  grid-template-rows: minmax(0,1fr) auto;
+  gap: 8px 12px;
   padding: 11px 10px 10px var(--place-card-inset) !important;
 }
-.place-card-text { grid-area: 1 / 1; min-width: 0; }
+.place-card-text { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden; }
+#placesScreen #placesList .place-card-text .name {
+  display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; overflow-wrap: anywhere !important;
+}
 .place-card-footer { display: contents; }
 #placesScreen #placesList .place-card-footer .hotel-visit-date {
-  position: static !important; grid-area: 2 / 1; min-width: max-content; align-self: end;
+  position: static !important; grid-area: 2 / 1; flex: none; align-self: end;
 }
-.place-category-icons { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 7px; }
-.place-card-footer .place-category-icons { grid-area: 1 / 2 / 3 / 3; align-self: end; }
+.place-category-icons {
+  display: flex; align-items: flex-end; gap: 7px; min-width: 0;
+  overflow-x: auto; scrollbar-width: thin;
+}
+.place-card-footer .place-category-icons {
+  grid-area: 1 / 2 / 3 / 3; align-self: end; max-width: min(39vw,330px);
+}
 #placesList .place-category-icons .place-icon { width: auto; height: var(--place-card-icon-height); flex: none; }
-
-/* More categories use a full-width footer so readable text and large icons can coexist. */
-#placesScreen #placesList .many-icons {
-  grid-template-rows: minmax(var(--place-card-min-height),auto) auto !important;
-}
-#placesScreen #placesList .many-icons .cardInfo { display: contents !important; }
-.many-icons .place-card-text { grid-area: 1 / 2; padding: 11px 10px 10px var(--place-card-inset); }
-.many-icons .place-card-footer {
-  display: flex; grid-area: 2 / 1 / 3 / -1; align-items: flex-end;
-  justify-content: space-between; gap: 8px; padding: 0 var(--place-card-inset) 10px;
-}
 @media (max-width: 760px) {
-  #placesList { --place-card-icon-height: 76px; --place-card-min-height: 157px; }
-  #placesScreen #placesList .two-icons {
-    grid-template-rows: minmax(var(--place-card-min-height),auto) auto !important;
+  #placesList { --place-card-icon-height: 76px; --place-card-height: 213px; }
+  #placesScreen #placesList .place-open {
+    grid-template-rows: minmax(0,1fr) auto !important;
   }
-  #placesScreen #placesList .two-icons .cardInfo { display: contents !important; }
-  .two-icons .place-card-text { grid-area: 1 / 2; padding: 11px 10px 10px var(--place-card-inset); }
-  .two-icons .place-card-footer {
+  #placesScreen #placesList .place-open .cardInfo { display: contents !important; }
+  .place-card-text { grid-area: 1 / 2; padding: 11px 10px 10px var(--place-card-inset); }
+  .place-card-footer {
     display: flex; grid-area: 2 / 1 / 3 / -1; align-items: flex-end;
     justify-content: space-between; gap: 8px; padding: 0 var(--place-card-inset) 10px;
   }
+  .place-card-footer .place-category-icons { max-width: none; }
 }
 @media (max-width: 520px) {
-  #placesList { --place-card-icon-height: 65px; --place-card-min-height: 148px; --place-card-inset: 10px; }
-  #placesScreen #placesList .one-icon {
-    grid-template-rows: minmax(var(--place-card-min-height),auto) auto !important;
-  }
-  #placesScreen #placesList .one-icon .cardInfo { display: contents !important; }
-  .one-icon .place-card-text { grid-area: 1 / 2; padding: 11px 10px 10px var(--place-card-inset); }
-  .one-icon .place-card-footer {
-    display: flex; grid-area: 2 / 1 / 3 / -1; align-items: flex-end;
-    justify-content: space-between; gap: 8px; padding: 0 var(--place-card-inset) 10px;
-  }
+  #placesList { --place-card-icon-height: 65px; --place-card-height: 201px; --place-card-inset: 10px; }
 }
 .experience-count {
   margin: 19px 0 4px; padding-top: 12px; border-top: 1px solid #75485c;
@@ -85,7 +75,7 @@
 #placeCategories input { width: 17px; height: 17px; margin: 0; accent-color: #b3486a; }
 #placeCategories .place-icon { width: 36px; height: 30px; color: #e1be9d; }
 #placesList .rowBtn .visual img { cursor: pointer; }
-.place-venue { display: block; max-width: 100%; overflow-wrap: anywhere; margin-bottom: 3px; }
+.place-venue { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 3px; }
 .place-detail h3 { margin: 0; font-size: 1em; }
 .place-detail p { margin: 8px 0 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .places-empty { margin: 12px 0; color: #f0d4b2; }
