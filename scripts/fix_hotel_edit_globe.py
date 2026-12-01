@@ -1,4 +1,4 @@
-"""Add hotel editing to the shared form and locate new stays on the offline globe."""
+"""Add hotel editing and place stays on the globe using an offline city index."""
 from pathlib import Path
 
 path = Path("app/src/main/assets/index.html")
@@ -50,8 +50,6 @@ replace(
 replace(
     '<option value="5">★★★★★ 5 stars</option></select></label><label class="full"><span class="label">Hotel photo',
     '''<option value="5">★★★★★ 5 stars</option><option value="swiss-lodge">Swiss Lodge</option></select></label>
-<label><span class="label">Latitude (optional)</span><input id="newHotelLat" class="field" type="number" min="-90" max="90" step="any"></label>
-<label><span class="label">Longitude (optional)</span><input id="newHotelLon" class="field" type="number" min="-180" max="180" step="any"></label>
 <label class="full"><span class="label">Hotel photo''',
 )
 replace(
@@ -91,7 +89,7 @@ function resetHotelForm(){
  hotelEditIndex=null;
  $('experienceChoice').style.display='';
  $('newHotelStars').value='4';
- for(const id of ['newHotelName','newHotelCity','newHotelArrival','newHotelDeparture','newHotelMonth','newHotelYear','newHotelPhoto','newHotelNotes','newHotelLat','newHotelLon']){
+ for(const id of ['newHotelName','newHotelCity','newHotelArrival','newHotelDeparture','newHotelMonth','newHotelYear','newHotelPhoto','newHotelNotes']){
   $(id).value='';
  }
 }
@@ -115,8 +113,6 @@ window.editHotel=index=>{
  syncHotelDateFields();
  $('newHotelStars').value=/swiss\\s*lodge/i.test(String(h.label||h.stars||''))?'swiss-lodge':String(Number(h.stars)||0);
  $('newHotelNotes').value=hotelNotesValue(h);
- $('newHotelLat').value=memoriesGeoValid(h)?h.lat:'';
- $('newHotelLon').value=memoriesGeoValid(h)?h.lon:'';
  $('modal').classList.remove('hidden');
 };
 function openForm(x=null){resetHotelForm();setExperienceKind('restaurant');""",
@@ -133,12 +129,7 @@ if(departureDate&&departureDate<arrivalDate){alert('Departure cannot be before a
 const m=arrivalDate?arrivalDate.slice(5,7):$('newHotelMonth').value;
 const y=arrivalDate?arrivalDate.slice(0,4):$('newHotelYear').value.trim();
 if(!n||!city||!m||!y)return;
-const lat=$('newHotelLat').value,lon=$('newHotelLon').value;
-if((lat==='')!==(lon==='')){alert('Enter both latitude and longitude, or leave both blank.');return;}
-const moved=old&&memoriesCityKey(old.city)!==memoriesCityKey(city);
-const inherited=moved&&memoriesGeoValid(old)&&Number(lat)===Number(old.lat)&&Number(lon)===Number(old.lon);
-const geo=lat!==''&&!inherited?{lat:Number(lat),lon:Number(lon)}:
- (memoriesOfflineCoords(city,n)||{lat:null,lon:null});
+const geo=memoriesHotelCoordinates(city,n,old)||{lat:null,lon:null,globeCountry:''};
 const category=$('newHotelStars').value;
 const date=m+'.'+y;
 const priorDates=hotelStayDates(old);
@@ -198,7 +189,7 @@ $('modal').classList.add('hidden');
 resetHotelForm();
 renderFlatMap();
 showTab('hotels');
-toast(!memoriesGeoValid(stay)?'Hotel saved. Add coordinates to place it on the globe.':
+toast(!memoriesGeoValid(stay)?'Hotel saved. Check City / Country to show it on the globe.':
  (old?'Hotel stay updated':'Hotel stay added'));
 return;
 """)
@@ -262,7 +253,7 @@ replace(
     "let hotelEditIndex=null;",
     """const originalHotelFields=Object.fromEntries(HOTELS.filter(h=>!h._custom).map(h=>[h._uid,{
  n:h.n,city:h.city,date:h.date,dates:h.dates,arrivalDate:h.arrivalDate,departureDate:h.departureDate,
- stars:h.stars,label:h.label,lat:h.lat,lon:h.lon,
+ stars:h.stars,label:h.label,lat:h.lat,lon:h.lon,globeCountry:h.globeCountry,
  _legacyNoteKey:undefined,
 }]));
 let hotelEditIndex=null;""",
@@ -278,4 +269,35 @@ replace(
    HOTELS.splice(0,HOTELS.length,...oldHotels);""",
 )
 
+replace(
+    '<script>\nconst BASE=',
+    '<script src="hotel-city-data.js"></script><script>\n'
+    + Path('scripts/hotel-city-lookup.js').read_text(encoding='utf-8') + '\nconst BASE=',
+)
+replace('const geo=memoriesOfflineCoords(h.city,h.n);', 'const geo=memoriesHotelCoordinates(h.city,h.n,h);')
+replace(
+    'function countryOf(p){',
+    '''let globeCountries=COUNTRIES;
+ function countryOf(p){
+   const hotelCountry=p.kind==='hotel'&&(p.item?.globeCountry||hotelCityInput(p.city).country);
+   if(hotelCountry)return hotelCountry;''',
+)
+replace(
+    'const found=COUNTRIES.filter(c=>countryRows(c.id).length);',
+    '''const known=new Set(COUNTRIES.map(c=>c.id));
+   globeCountries=[...COUNTRIES];
+   const english=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('en',{type:'region'}):null;
+   for(const point of window.flatMapPoints||[]){
+     if(point.kind!=='hotel')continue;
+     const id=countryOf(point);
+     if(!id||known.has(id))continue;
+     known.add(id);
+     const flag=String.fromCodePoint(...[...id].map(letter=>letter.charCodeAt(0)+127397));
+     globeCountries.push({id,name:english?.of(id)||id,flag,lat:point.lat,lon:point.lon});
+   }
+   const found=globeCountries.filter(c=>countryRows(c.id).length);''',
+)
+assert html.count('COUNTRIES.find(x=>x.id===id)')==2
+html=html.replace('COUNTRIES.find(x=>x.id===id)', 'globeCountries.find(x=>x.id===id)')
+replace('const available=COUNTRIES.filter', 'const available=globeCountries.filter')
 path.write_text(html, encoding="utf-8")

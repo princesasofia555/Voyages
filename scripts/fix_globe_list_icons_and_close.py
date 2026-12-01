@@ -53,6 +53,34 @@ assert s.count('id="closeCountryList"')==1
 assert s.count('id="closeGlobeGroup"')==1
 assert s.count('id="closeMapVisit"')==1
 assert 'font-size:18px">●' not in s and 'font-size:20px">●' not in s
+
+start=s.index('     // Capital city marker:')
+end=s.index('     const gold=ctx.createLinearGradient',start)
+s=s[:start]+'''     // Gold teardrop with the flag inside its round head.
+     const pinRadius=(selected?5.8:5.3)*scale;
+     const headY=py-pinRadius*1.74;
+     const tipY=py+1.2*scale;
+     hit.push({x:px,y:headY,country:c.id});
+     ctx.save();
+     ctx.shadowColor=selected?'rgba(255,211,111,.9)':'rgba(232,174,76,.55)';
+     ctx.shadowBlur=(selected?5:2)*scale;
+     ctx.beginPath();
+     ctx.arc(px,headY,pinRadius,Math.PI,0);
+     ctx.bezierCurveTo(px+pinRadius,headY+pinRadius*.68,px+pinRadius*.37,tipY-pinRadius*.4,px,tipY);
+     ctx.bezierCurveTo(px-pinRadius*.37,tipY-pinRadius*.4,px-pinRadius,headY+pinRadius*.68,px-pinRadius,headY);
+     ctx.closePath();
+'''+s[end:]
+old_outline="ctx.strokeStyle='#FFE3A0';ctx.lineWidth=.45*scale;ctx.stroke();"
+assert s.count(old_outline)==1
+s=s.replace(old_outline,"ctx.strokeStyle=selected?'#FFF2CC':'#FFE3A0';ctx.lineWidth=(selected ? .85 : .48)*scale;ctx.stroke();",1)
+old_ring="     if(selected){ctx.beginPath();ctx.arc(px,headY,pinRadius+1.5*scale,0,Math.PI*2);ctx.strokeStyle='rgba(255,220,151,.85)';ctx.lineWidth=.75*scale;ctx.stroke();}\n"
+assert s.count(old_ring)==1
+s=s.replace(old_ring,'',1)
+order='   for(const c of available){'
+assert s.count(order)==1
+s=s.replace(order,'''   // Draw the selected marker above other countries when the flags overlap.
+   available.sort((a,b)=>Number(a.id===activeCountry)-Number(b.id===activeCountry));
+   for(const c of available){''',1)
 p.write_text(s,encoding='utf-8')
 print('PASS: globe country/group dots replaced with matching restaurant/hotel icons')
 print('PASS: visit list scrolls, preserves repeated dates and returns to its previous list')
