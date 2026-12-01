@@ -23,6 +23,9 @@ with ZipFile(sys.argv[1]) as archive, archive.open('cities500.txt') as data:
         if not re.fullmatch('[A-Z]{2}', country):
             continue
         countries.add(country)
+        # GeoNames admin1 codes for the Portuguese autonomous regions.
+        region = {'10': 'PT-MA', '23': 'PT-AC'}.get(fields[10]) if country == 'PT' else None
+        location_codes = (country, region) if region else (country,)
         coordinates = [round(float(lat), 4), round(float(lon), 4)]
         population = int(fields[14])
         primary = {city_key(name), city_key(ascii_name)} - {''}
@@ -33,8 +36,9 @@ with ZipFile(sys.argv[1]) as archive, archive.open('cities500.txt') as data:
             # Prefer an official name, then an active place, then the largest match.
             rank = (key in primary, feature not in {'PPLH', 'PPLQ', 'PPLW'}, population)
             locations = cities.setdefault(key, {})
-            if country not in locations or rank > locations[country][0]:
-                locations[country] = (rank, coordinates)
+            for code in location_codes:
+                if code not in locations or rank > locations[code][0]:
+                    locations[code] = (rank, coordinates)
 
 assert len(cities) > 100_000 and len(countries) > 200
 sections = {}

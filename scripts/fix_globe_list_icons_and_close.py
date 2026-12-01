@@ -91,7 +91,7 @@ s=s[:start]+'''     const selected=activeCountry===c.id;
      ctx.closePath();
      ctx.fill();
      ctx.shadowBlur=0;
-     const flag=globeFlagImage(c.id);
+     const flag=globeFlagImage(c.id.split('-')[0]);
      ctx.save();
      ctx.beginPath();
      ctx.arc(px,headY,pinRadius,0,Math.PI*2);

@@ -302,6 +302,7 @@ replace(
     + Path('scripts/hotel-city-lookup.js').read_text(encoding='utf-8') + '\nconst BASE=',
 )
 replace('const geo=memoriesOfflineCoords(h.city,h.n);', 'const geo=memoriesHotelCoordinates(h.city,h.n,h);')
+replace('if(!memoriesGeoValid(h)){', 'if(!memoriesGeoValid(h)||hotelIslandNeedsLocation(h)){')
 replace(
     'function countryOf(p){',
     '''let globeCountries=COUNTRIES;
@@ -322,7 +323,17 @@ replace(
      const flag=String.fromCodePoint(...[...id].map(letter=>letter.charCodeAt(0)+127397));
      globeCountries.push({id,name:english?.of(id)||id,flag,lat:point.lat,lon:point.lon});
    }
+   globeCountries.push(...portugalIslands.map(region=>({...region,flag:'🇵🇹'})));
    const found=globeCountries.filter(c=>countryRows(c.id).length);''',
+)
+replace(
+    "function countryRows(id){return (window.flatMapPoints||[]).map((p,i)=>({p,i})).filter(x=>countryOf(x.p)===id&&(mapCategory==='all'||x.p.kind===mapCategory));}",
+    """function countryRows(id){
+   const island=portugalIslands.find(region=>region.id===id);
+   return (window.flatMapPoints||[]).map((p,i)=>({p,i})).filter(({p})=>
+     (mapCategory==='all'||p.kind===mapCategory)&&countryOf(p)===(island?'PT':id)&&
+     (!island||portugalIslandAt(p)===island));
+ }""",
 )
 assert html.count('COUNTRIES.find(x=>x.id===id)')==2
 html=html.replace('COUNTRIES.find(x=>x.id===id)', 'globeCountries.find(x=>x.id===id)')
