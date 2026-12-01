@@ -99,7 +99,7 @@ jobs:
           test -s "$APK"
           certificate="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$certificate" | grep -Fx 'Signer #1 certificate SHA-256 digest: e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4'
-          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='18'"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='19'"
       - name: Verify actual APK contains all requested fixes
         run: |
           python - <<'PY'
@@ -119,6 +119,7 @@ jobs:
             'hotel editing and globe placement':'window.editHotel=index' in html and '47.36162,lon:8.55131' in html,
             'hotel edits in backup':'hotelEdits,' in html,
             'optional hotel stay dates':'id="newHotelArrival" type="date"' in html and 'id="newHotelDeparture" type="date"' in html and 'date,dates,arrivalDate,departureDate' in html,
+            'all globe visits and back navigation':'const details=visits.map(v=>' in html and 'id="mapVisitList"' in html and 'detail.replaceChildren(...previousPanel);' in html,
             'three photo pages':'collage3Screen' in html,
             'unique restaurant editing IDs':'const find=id=>items.find(x=>String(x._uid)===String(id));' in html,
             'hide extra photo menus':'memories-v4-hide-extra-photo-tools' in html,
