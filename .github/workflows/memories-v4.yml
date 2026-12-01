@@ -75,6 +75,12 @@ jobs:
           python scripts/build_hotel_city_index.py "$RUNNER_TEMP/cities500.zip"
       - name: Verify user-approved photo artwork on all three pages
         run: python scripts/verify_approved_photo_design.py
+      - name: Keep source templates out of the signed APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/memories-design-sources"
+          mv app/src/main/assets/Memories_3_Pages_Design_Valide_PREPARATION.html.xz \
+            app/src/main/assets/Memories_V3_Bordeaux_Harmonise_TEST-2.html \
+            "$RUNNER_TEMP/memories-design-sources/"
       - name: Check permanent signing secrets
         env:
           SIGNING_KEY: ${{ secrets.MEMORIES_KEYSTORE_BASE64 }}
@@ -103,7 +109,7 @@ jobs:
           test -s "$APK"
           certificate="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$certificate" | grep -Fx 'Signer #1 certificate SHA-256 digest: e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4'
-          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='20'"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='21'"
       - name: Verify actual APK contains all requested fixes
         run: |
           python - <<'PY'
@@ -112,6 +118,7 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               html=z.read('assets/index.html').decode('utf-8')
               city_index=z.getinfo('assets/hotel-city-data.js')
+              assert not any(n.startswith('assets/Memories_') for n in z.namelist())
           checks={
             'backup bridge':'window.MemoriesAndroid.save(' in html,
             'card photo crop zoom':'function memoriesCropPhoto(img)' in html and 'memCropZoom' in html,
@@ -126,7 +133,7 @@ jobs:
             'automatic offline hotel location':city_index.file_size>1_000_000 and 'src="hotel-city-data.js"' in html and 'memoriesHotelCoordinates(city,n,old)' in html and 'id="newHotelLat"' not in html and 'id="newHotelLon"' not in html,
             'optional hotel stay dates':'id="newHotelArrival" type="date"' in html and 'id="newHotelDeparture" type="date"' in html and 'date,dates,arrivalDate,departureDate' in html,
             'all globe visits and back navigation':'const details=visits.map(v=>' in html and 'id="mapVisitList"' in html and 'detail.replaceChildren(...previousPanel);' in html,
-            'teardrop flags':'ctx.bezierCurveTo(px+pinRadius,headY+pinRadius*.68' in html,
+            'open-drop flags':'ctx.bezierCurveTo(px+pinRadius*.50,headY+pinRadius*1.06' in html,
             'three photo pages':'collage3Screen' in html,
             'unique restaurant editing IDs':'const find=id=>items.find(x=>String(x._uid)===String(id));' in html,
             'hide extra photo menus':'memories-v4-hide-extra-photo-tools' in html,

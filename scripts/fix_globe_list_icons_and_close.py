@@ -55,27 +55,44 @@ assert s.count('id="closeMapVisit"')==1
 assert 'font-size:18px">●' not in s and 'font-size:20px">●' not in s
 
 start=s.index('     // Capital city marker:')
-end=s.index('     const gold=ctx.createLinearGradient',start)
-s=s[:start]+'''     // Gold teardrop with the flag inside its round head.
-     const pinRadius=(selected?5.8:5.3)*scale;
-     const headY=py-pinRadius*1.74;
-     const tipY=py+1.2*scale;
+end=s.index('     ctx.restore();\n   }\n }',start)
+s=s[:start]+'''     // Open-drop flag: a fine bezel and one tapered, off-center stroke.
+     const pinRadius=(selected?5.05:4.65)*scale;
+     const headY=py-8.9*scale;
+     const tipX=px-pinRadius*.18, tipY=py+.6*scale;
+     const stemX=px+pinRadius*.76, stemY=headY+pinRadius*.65;
      hit.push({x:px,y:headY,country:c.id});
      ctx.save();
-     ctx.shadowColor=selected?'rgba(255,211,111,.9)':'rgba(232,174,76,.55)';
-     ctx.shadowBlur=(selected?5:2)*scale;
+     const gold=ctx.createLinearGradient(px-pinRadius,headY,px+pinRadius,headY);
+     gold.addColorStop(0,'#C89D5E');
+     gold.addColorStop(.53,'#FFEAC1');
+     gold.addColorStop(1,'#D7AA66');
+     ctx.shadowColor='rgba(30,9,18,.8)';
+     ctx.shadowBlur=(selected?2:1.25)*scale;
+     ctx.fillStyle=gold;
      ctx.beginPath();
-     ctx.arc(px,headY,pinRadius,Math.PI,0);
-     ctx.bezierCurveTo(px+pinRadius,headY+pinRadius*.68,px+pinRadius*.37,tipY-pinRadius*.4,px,tipY);
-     ctx.bezierCurveTo(px-pinRadius*.37,tipY-pinRadius*.4,px-pinRadius,headY+pinRadius*.68,px-pinRadius,headY);
+     ctx.moveTo(stemX,stemY);
+     ctx.bezierCurveTo(px+pinRadius*.50,headY+pinRadius*1.06,tipX,tipY-pinRadius*.42,tipX,tipY);
+     ctx.bezierCurveTo(tipX-pinRadius*.045,tipY-pinRadius*.40,px+pinRadius*.38,headY+pinRadius*1.00,stemX-pinRadius*.09,stemY-pinRadius*.05);
      ctx.closePath();
+     ctx.fill();
+     ctx.beginPath();
+     ctx.arc(px,headY,pinRadius,0,Math.PI*2);
+     ctx.fillStyle='#54201F';
+     ctx.fill();
+     ctx.strokeStyle=selected?'#FFEAC1':gold;
+     ctx.lineWidth=(selected ? .56 : .43)*scale;
+     ctx.stroke();
+     ctx.shadowBlur=0;
+     ctx.beginPath();
+     ctx.arc(px,headY,pinRadius-.25*scale,0,Math.PI*2);
+     ctx.clip();
+     ctx.font=`${Math.round(pinRadius*1.80)}px "Noto Color Emoji","Segoe UI Emoji",sans-serif`;
+     ctx.textAlign='center';
+     ctx.textBaseline='middle';
+     ctx.fillStyle='#fff';
+     ctx.fillText(c.flag,px,headY+.22*scale);
 '''+s[end:]
-old_outline="ctx.strokeStyle='#FFE3A0';ctx.lineWidth=.45*scale;ctx.stroke();"
-assert s.count(old_outline)==1
-s=s.replace(old_outline,"ctx.strokeStyle=selected?'#FFF2CC':'#FFE3A0';ctx.lineWidth=(selected ? .85 : .48)*scale;ctx.stroke();",1)
-old_ring="     if(selected){ctx.beginPath();ctx.arc(px,headY,pinRadius+1.5*scale,0,Math.PI*2);ctx.strokeStyle='rgba(255,220,151,.85)';ctx.lineWidth=.75*scale;ctx.stroke();}\n"
-assert s.count(old_ring)==1
-s=s.replace(old_ring,'',1)
 order='   for(const c of available){'
 assert s.count(order)==1
 s=s.replace(order,'''   // Draw the selected marker above other countries when the flags overlap.
