@@ -5,12 +5,12 @@ android {
     compileSdk 35
 
     defaultConfig {
-        // Permanent app ID and signing key must remain unchanged for in-place updates.
-        applicationId 'com.sofiamagalhaes.memories'
+        // Separate installation for the hotel and globe fixes.
+        applicationId 'com.sofiamagalhaes.memories.hotelglobe'
         minSdk 26
         targetSdk 35
-        versionCode 16
-        versionName '5.0.15'
+        versionCode 17
+        versionName '5.0.16'
     }
 
     signingConfigs {

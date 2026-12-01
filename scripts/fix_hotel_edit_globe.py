@@ -1,0 +1,221 @@
+"""Add hotel editing to the shared form and locate new stays on the offline globe."""
+from pathlib import Path
+
+path = Path("app/src/main/assets/index.html")
+html = path.read_text(encoding="utf-8")
+
+
+def replace(old, new):
+    global html
+    assert html.count(old) == 1, old[:120]
+    html = html.replace(old, new, 1)
+
+
+replace(
+    "function hotelLegacyNoteKey(h)",
+    """const hotelEditsKey='voyages_hotel_edits_v1';
+let hotelEdits={};
+try{hotelEdits=JSON.parse(localStorage.getItem(hotelEditsKey)||'{}')||{}}catch{}
+let hotelEditIndex=null;
+function hotelNotesValue(h){
+ const legacy=h._legacyNoteKey||hotelLegacyNoteKey(h);
+ return localStorage.getItem(hotelNoteKey(h))??localStorage.getItem(legacy)??h.notes??'';
+}
+function applyHotelEdits(){
+ for(const h of HOTELS)if(!h._custom && Object.hasOwn(hotelEdits,h._uid)){
+  Object.assign(h,hotelEdits[h._uid]);
+ }
+}
+applyHotelEdits();
+function hotelLegacyNoteKey(h)""",
+)
+replace(
+    "x.notes||localStorage.getItem(hotelNoteKey(x))||localStorage.getItem(hotelLegacyNoteKey(x))||''",
+    "hotelNotesValue(x)",
+)
+replace(
+    "Save memories</button></div></div>",
+    """Save memories</button><button type="button" class="mini" onclick="editHotel(${HOTELS.indexOf(x)})">Edit</button></div></div>""",
+)
+replace(
+    '<option value="5">★★★★★ 5 stars</option></select></label><label class="full"><span class="label">Hotel photo',
+    '''<option value="5">★★★★★ 5 stars</option><option value="swiss-lodge">Swiss Lodge</option></select></label>
+<label><span class="label">Latitude (optional)</span><input id="newHotelLat" class="field" type="number" min="-90" max="90" step="any"></label>
+<label><span class="label">Longitude (optional)</span><input id="newHotelLon" class="field" type="number" min="-180" max="180" step="any"></label>
+<label class="full"><span class="label">Hotel photo''',
+)
+replace(
+    "if(editId)return;setExperienceKind(b.dataset.kind)",
+    "if(editId||hotelEditIndex!==null)return;setExperienceKind(b.dataset.kind)",
+)
+replace(
+    "function openForm(x=null){setExperienceKind('restaurant');",
+    """function resetHotelForm(){
+ hotelEditIndex=null;
+ $('experienceChoice').style.display='';
+ $('newHotelStars').value='4';
+ for(const id of ['newHotelName','newHotelCity','newHotelMonth','newHotelYear','newHotelPhoto','newHotelNotes','newHotelLat','newHotelLon']){
+  $(id).value='';
+ }
+}
+window.editHotel=index=>{
+ const h=HOTELS[index];
+ if(!h)return;
+ resetHotelForm();
+ editId=null;
+ hotelEditIndex=index;
+ setExperienceKind('hotel');
+ $('experienceChoice').style.display='none';
+ $('formTitle').textContent='Edit hotel stay';
+ $('newHotelName').value=h.n;
+ $('newHotelCity').value=h.city;
+ const [month,year]=String(h.date).split('.');
+ $('newHotelMonth').value=month.padStart(2,'0');
+ $('newHotelYear').value=year||'';
+ $('newHotelStars').value=/swiss\\s*lodge/i.test(String(h.label||h.stars||''))?'swiss-lodge':String(Number(h.stars)||0);
+ $('newHotelNotes').value=hotelNotesValue(h);
+ $('newHotelLat').value=memoriesGeoValid(h)?h.lat:'';
+ $('newHotelLon').value=memoriesGeoValid(h)?h.lon:'';
+ $('modal').classList.remove('hidden');
+};
+function openForm(x=null){resetHotelForm();setExperienceKind('restaurant');""",
+)
+
+start = html.index("let n=$('newHotelName').value.trim()")
+end = html.index("}let old=editId?", start)
+replace(html[start:end], """const index=hotelEditIndex;
+const old=index===null?null:HOTELS[index];
+const n=$('newHotelName').value.trim(),city=$('newHotelCity').value.trim();
+const m=$('newHotelMonth').value,y=$('newHotelYear').value.trim();
+if(!n||!city||!m||!y)return;
+const lat=$('newHotelLat').value,lon=$('newHotelLon').value;
+if((lat==='')!==(lon==='')){alert('Enter both latitude and longitude, or leave both blank.');return;}
+const moved=old&&memoriesCityKey(old.city)!==memoriesCityKey(city);
+const inherited=moved&&memoriesGeoValid(old)&&Number(lat)===Number(old.lat)&&Number(lon)===Number(old.lon);
+const geo=lat!==''&&!inherited?{lat:Number(lat),lon:Number(lon)}:
+ (memoriesOfflineCoords(city,n)||{lat:null,lon:null});
+const category=$('newHotelStars').value;
+const date=m+'.'+y;
+const fields={n,city,date,stars:Number(category)||0,
+ label:category==='swiss-lodge'?'Swiss Lodge':
+  (old&&Number(category)===old.stars&&!/swiss\\s*lodge/i.test(old.label||'')?old.label||'':''),
+ dates:old&&old.date===date?old.dates||'':'',
+ ...geo};
+let photo=null;
+const file=$('newHotelPhoto').files[0];
+if(file){
+ try{photo=await imageToDataURL(file)}catch{alert('Unable to read this photo.');return;}
+}
+const notes=$('newHotelNotes').value.trim();
+const stay={...old,...fields,notes,_custom:old?Boolean(old._custom):true,
+ _uid:old?old._uid:'hotel-custom-'+Date.now()};
+const nextHotels=HOTELS.slice();
+if(old)nextHotels[index]=stay;else nextHotels.push(stay);
+const nextEdits=stay._custom?hotelEdits:{...hotelEdits,[stay._uid]:{...fields,
+ _legacyNoteKey:old._legacyNoteKey||hotelLegacyNoteKey(old)}};
+const photoKey='voyages_hotel_photo_uid_'+encodeURIComponent(stay._uid);
+const writes=[
+ [stay._custom?'voyages_custom_hotels_v1':hotelEditsKey,
+  JSON.stringify(stay._custom?nextHotels.filter(h=>h._custom):nextEdits)],
+ [hotelNoteKey(stay),notes],
+];
+if(photo!==null)writes.push([photoKey,photo]);
+const previous=writes.map(([key])=>[key,localStorage.getItem(key)]);
+let written=0;
+try{
+ for(const [key,value] of writes){localStorage.setItem(key,value);written++;}
+}catch{
+ for(const [key,value] of previous.slice(0,written)){
+  if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+ }
+ alert('Not enough storage to save this hotel.');
+ return;
+}
+if(photo!==null)stay.photo=photo;
+hotelEdits=nextEdits;
+if(old)HOTELS[index]=stay;else HOTELS.push(stay);
+if(old)openHotelId=index;
+$('modal').classList.add('hidden');
+resetHotelForm();
+renderFlatMap();
+showTab('hotels');
+toast(!memoriesGeoValid(stay)?'Hotel saved. Add coordinates to place it on the globe.':
+ (old?'Hotel stay updated':'Hotel stay added'));
+return;
+""")
+
+replace(
+    "let exactName=sources.find(x=>memoriesGeoValid(x) &&",
+    """const hotelName=memoriesCityKey(name).replace('boutiquehotel','hotel');
+  if((key==='zurich'||key==='zuerich')&&hotelName==='sorellhotelseefeld'){
+    // OpenStreetMap node 268411423, Seefeldstrasse 63, Zürich.
+    return {lat:47.36162,lon:8.55131};
+  }
+  let exactName=sources.find(x=>memoriesGeoValid(x) && memoriesCityKey(x.city)===key &&""",
+)
+replace(
+    "document.getElementById('mapCount').textContent=window.flatMapPoints.length+' places · '+raw.length+' experiences';",
+    "updateMapCount();",
+)
+replace(
+    "let mapCategory='all';",
+    """let mapCategory='all';
+function updateMapCount(){
+ const points=(window.flatMapPoints||[]).filter(p=>mapCategory==='all'||p.kind===mapCategory);
+ const visits=points.reduce((count,point)=>count+point.visits.length,0);
+ $('mapCount').textContent=points.length+' places · '+visits+' experiences';
+}""",
+)
+replace(
+    "const pts=(window.flatMapPoints||[]).filter(p=>mapCategory==='all'||p.kind===mapCategory);document.getElementById('mapCount').textContent=pts.length+' places';",
+    "updateMapCount();",
+)
+# Both the built-in hotel overrides and edits to photos survive an export and restore.
+replace(
+    "hotelPhotos:HOTELS.map((_,i)=>localStorage.getItem('voyages_hotel_photo_'+i)||''),",
+    """hotelPhotos:HOTELS.map((h,i)=>localStorage.getItem('voyages_hotel_photo_uid_'+encodeURIComponent(h._uid))||
+    localStorage.getItem('voyages_hotel_photo_'+i)||''),
+  hotelEdits,""",
+)
+replace(
+    "const oldItems=items,oldCustom=HOTELS.filter(x=>x._custom);",
+    "const oldItems=items,oldHotels=HOTELS.map(h=>({...h})),oldEdits=hotelEdits;",
+)
+replace(
+    "HOTELS.push(...data.customHotels.map(x=>({...x,_custom:true})));",
+    """HOTELS.push(...data.customHotels.map((x,i)=>({...x,_custom:true,
+     _uid:x._uid||'hotel-'+(HOTELS.length+i)+'-'+encodeURIComponent(x.date)})));""",
+)
+replace(
+    "   for(let i=0;i<HOTELS.length;i++){\n    const p=data.hotelPhotos[i]||'';",
+    """   if(data.hotelEdits&&typeof data.hotelEdits==='object'&&!Array.isArray(data.hotelEdits)){
+    hotelEdits=data.hotelEdits;
+    localStorage.setItem(hotelEditsKey,JSON.stringify(hotelEdits));
+    // Restore the original details for previously edited built-in rows.
+    for(const h of HOTELS)if(!h._custom)Object.assign(h,originalHotelFields[h._uid]);
+    applyHotelEdits();
+   }
+   for(let i=0;i<HOTELS.length;i++){
+    localStorage.removeItem('voyages_hotel_photo_uid_'+encodeURIComponent(HOTELS[i]._uid));
+    const p=data.hotelPhotos[i]||'';""",
+)
+replace(
+    "let hotelEditIndex=null;",
+    """const originalHotelFields=Object.fromEntries(HOTELS.filter(h=>!h._custom).map(h=>[h._uid,{
+ n:h.n,city:h.city,date:h.date,dates:h.dates,stars:h.stars,label:h.label,lat:h.lat,lon:h.lon,
+ _legacyNoteKey:undefined,
+}]));
+let hotelEditIndex=null;""",
+)
+replace(
+    "render();renderHotels();toast('Backup restored');",
+    "render();renderHotels();renderFlatMap();toast('Backup restored');",
+)
+replace(
+    """   for(let i=HOTELS.length-1;i>=0;i--)if(HOTELS[i]._custom)HOTELS.splice(i,1);
+   HOTELS.push(...oldCustom);""",
+    """   hotelEdits=oldEdits;
+   HOTELS.splice(0,HOTELS.length,...oldHotels);""",
+)
+
+path.write_text(html, encoding="utf-8")
