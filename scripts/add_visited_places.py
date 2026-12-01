@@ -41,6 +41,20 @@ replace('data-kind="hotel">📍 Hotels</button>',
         'data-kind="hotel">📍 Hotels</button><button type="button" class="mapCategory" data-kind="place">Places</button>')
 replace('<span class="num">${i+1}</span>', '')
 replace('<span class="num">${x._n}</span>', '')
+for list_id, count_id in (('list','restaurantExperienceCount'), ('hotelList','hotelExperienceCount')):
+    anchor = f'<div id="{list_id}" class="list"></div>'
+    replace(anchor, anchor + f'<p id="{count_id}" class="experience-count" aria-live="polite"></p>')
+replace("$('list').innerHTML=arr.length?",
+        "renderExperienceCount('restaurantExperienceCount',arr.length,items.length);$('list').innerHTML=arr.length?")
+replace("$('hotelList').innerHTML=arr.map(",
+        "renderExperienceCount('hotelExperienceCount',arr.length,HOTELS.filter(hotelIsVisible).length);$('hotelList').innerHTML=arr.map(")
+replace(
+    '<textarea id="hotelNoteEditor" class="field" rows="4" placeholder="Add a memory…">${esc(hotelNotesValue(x))}</textarea>',
+    '<p class="hotel-memory-note">${esc(hotelNotesValue(x) || \'No notes yet. Tap Edit to add one.\')}</p>',
+)
+replace('<button type="button" class="mini" onclick="saveHotelNote(${HOTELS.indexOf(x)})">Save memories</button>', '')
+html, removed = re.subn(r'^window\.saveHotelNote=[^\n]+\n', '', html, flags=re.M)
+assert removed == 1
 replace("kind:'hotel',item:x}))];", "kind:'hotel',item:x})),...placeMapPoints()];")
 replace("const hotelCountry=p.kind==='hotel'&&(p.item?.globeCountry||hotelCityInput(p.city).country);\n   if(hotelCountry)return hotelCountry;",
         """const locationCountry=p.kind!=='restaurant'&&(p.item?.globeCountry||hotelCityInput(p.city).country);

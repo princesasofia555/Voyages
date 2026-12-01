@@ -61,6 +61,11 @@ function placeDateForInput(date) {
   return date.split('.').reverse().join('-');
 }
 
+function renderExperienceCount(id, visible, total) {
+  const count = visible === total ? String(total) : `${visible} of ${total}`;
+  $(id).textContent = `${count} ${total === 1 ? 'experience' : 'experiences'}`;
+}
+
 function renderPlaces() {
   const query = $('placesSearch').value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const filtered = placeVisits.filter(place =>
@@ -94,6 +99,7 @@ function renderPlaces() {
       </div>` : ''}
     </article>`;
   }).join('') || `<p class="places-empty">${placeVisits.length ? 'No matching visits.' : 'Use Add experience in the tools menu to add your first visit.'}</p>`;
+  renderExperienceCount('placesExperienceCount', filtered.length, placeVisits.length);
 }
 
 function selectedPlaceCategories() {
