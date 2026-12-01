@@ -5,12 +5,12 @@ android {
     compileSdk 35
 
     defaultConfig {
-        // Separate installation for the hotel and globe fixes.
+        // Keep the package ID of the installed Hotels & Globe release for in-place updates.
         applicationId 'com.sofiamagalhaes.memories.hotelglobe'
         minSdk 26
         targetSdk 35
-        versionCode 17
-        versionName '5.0.16'
+        versionCode 18
+        versionName '5.0.17'
     }
 
     signingConfigs {

@@ -38,6 +38,16 @@ replace(
     """Save memories</button><button type="button" class="mini" onclick="editHotel(${HOTELS.indexOf(x)})">Edit</button></div></div>""",
 )
 replace(
+    '<label><span class="label">Month *</span><select id="newHotelMonth"',
+    '''<label><span class="label">Arrival date (optional)</span><input id="newHotelArrival" type="date" min="1900-01-01" max="2100-12-31" class="field" style="color-scheme:dark"></label>
+<label><span class="label">Departure date (optional)</span><input id="newHotelDeparture" type="date" min="1900-01-01" max="2100-12-31" class="field" style="color-scheme:dark"></label>
+<label><span class="label">Month</span><select id="newHotelMonth"''',
+)
+replace(
+    '<span class="label">Year *</span><input id="newHotelYear"',
+    '<span class="label">Year</span><input id="newHotelYear"',
+)
+replace(
     '<option value="5">★★★★★ 5 stars</option></select></label><label class="full"><span class="label">Hotel photo',
     '''<option value="5">★★★★★ 5 stars</option><option value="swiss-lodge">Swiss Lodge</option></select></label>
 <label><span class="label">Latitude (optional)</span><input id="newHotelLat" class="field" type="number" min="-90" max="90" step="any"></label>
@@ -49,12 +59,39 @@ replace(
     "if(editId||hotelEditIndex!==null)return;setExperienceKind(b.dataset.kind)",
 )
 replace(
+    "$('newHotelMonth').required=kind==='hotel';$('newHotelYear').required=kind==='hotel';",
+    "syncHotelDateFields();",
+)
+replace(
     "function openForm(x=null){setExperienceKind('restaurant');",
-    """function resetHotelForm(){
+    """function hotelStayDates(h){
+ // Whitepod's original date range was stored as a display label.
+ const legacyWhitepod=h?.dates==='13–14 décembre 2023' && h.date==='12.2023';
+ return {
+  arrival:h?.arrivalDate??(legacyWhitepod?'2023-12-13':''),
+  departure:h?.departureDate??(legacyWhitepod?'2023-12-14':''),
+ };
+}
+function syncHotelDateFields(){
+ const hotel=experienceKind==='hotel';
+ const arrivalField=$('newHotelArrival');
+ const arrival=arrivalField.value;
+ arrivalField.disabled=!hotel;
+ $('newHotelDeparture').disabled=!hotel;
+ const month=$('newHotelMonth'),year=$('newHotelYear');
+ if(hotel&&arrival){
+  year.value=arrival.slice(0,4);
+  month.value=arrival.slice(5,7);
+ }
+ month.disabled=year.disabled=!hotel||Boolean(arrival);
+ month.required=year.required=hotel&&!arrival;
+}
+$('newHotelArrival').addEventListener('input',syncHotelDateFields);
+function resetHotelForm(){
  hotelEditIndex=null;
  $('experienceChoice').style.display='';
  $('newHotelStars').value='4';
- for(const id of ['newHotelName','newHotelCity','newHotelMonth','newHotelYear','newHotelPhoto','newHotelNotes','newHotelLat','newHotelLon']){
+ for(const id of ['newHotelName','newHotelCity','newHotelArrival','newHotelDeparture','newHotelMonth','newHotelYear','newHotelPhoto','newHotelNotes','newHotelLat','newHotelLon']){
   $(id).value='';
  }
 }
@@ -72,6 +109,10 @@ window.editHotel=index=>{
  const [month,year]=String(h.date).split('.');
  $('newHotelMonth').value=month.padStart(2,'0');
  $('newHotelYear').value=year||'';
+ const {arrival,departure}=hotelStayDates(h);
+ $('newHotelArrival').value=arrival;
+ $('newHotelDeparture').value=departure;
+ syncHotelDateFields();
  $('newHotelStars').value=/swiss\\s*lodge/i.test(String(h.label||h.stars||''))?'swiss-lodge':String(Number(h.stars)||0);
  $('newHotelNotes').value=hotelNotesValue(h);
  $('newHotelLat').value=memoriesGeoValid(h)?h.lat:'';
@@ -86,7 +127,11 @@ end = html.index("}let old=editId?", start)
 replace(html[start:end], """const index=hotelEditIndex;
 const old=index===null?null:HOTELS[index];
 const n=$('newHotelName').value.trim(),city=$('newHotelCity').value.trim();
-const m=$('newHotelMonth').value,y=$('newHotelYear').value.trim();
+const arrivalDate=$('newHotelArrival').value,departureDate=$('newHotelDeparture').value;
+if(departureDate&&!arrivalDate){alert('Enter an arrival date before adding a departure date.');return;}
+if(departureDate&&departureDate<arrivalDate){alert('Departure cannot be before arrival.');return;}
+const m=arrivalDate?arrivalDate.slice(5,7):$('newHotelMonth').value;
+const y=arrivalDate?arrivalDate.slice(0,4):$('newHotelYear').value.trim();
 if(!n||!city||!m||!y)return;
 const lat=$('newHotelLat').value,lon=$('newHotelLon').value;
 if((lat==='')!==(lon==='')){alert('Enter both latitude and longitude, or leave both blank.');return;}
@@ -96,10 +141,24 @@ const geo=lat!==''&&!inherited?{lat:Number(lat),lon:Number(lon)}:
  (memoriesOfflineCoords(city,n)||{lat:null,lon:null});
 const category=$('newHotelStars').value;
 const date=m+'.'+y;
-const fields={n,city,date,stars:Number(category)||0,
+const priorDates=hotelStayDates(old);
+let dates='';
+if(old?.date===date&&priorDates.arrival===arrivalDate&&priorDates.departure===departureDate){
+ dates=old.dates||'';
+}else if(arrivalDate){
+ const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+ const arrival=new Date(arrivalDate+'T00:00:00Z');
+ dates=dateFormat.format(arrival);
+ if(departureDate&&departureDate!==arrivalDate){
+  const departure=new Date(departureDate+'T00:00:00Z');
+  dates=dateFormat.formatRange
+   ?dateFormat.formatRange(arrival,departure)
+   :dates+' – '+dateFormat.format(departure);
+ }
+}
+const fields={n,city,date,dates,arrivalDate,departureDate,stars:Number(category)||0,
  label:category==='swiss-lodge'?'Swiss Lodge':
   (old&&Number(category)===old.stars&&!/swiss\\s*lodge/i.test(old.label||'')?old.label||'':''),
- dates:old&&old.date===date?old.dates||'':'',
  ...geo};
 let photo=null;
 const file=$('newHotelPhoto').files[0];
@@ -202,7 +261,8 @@ replace(
 replace(
     "let hotelEditIndex=null;",
     """const originalHotelFields=Object.fromEntries(HOTELS.filter(h=>!h._custom).map(h=>[h._uid,{
- n:h.n,city:h.city,date:h.date,dates:h.dates,stars:h.stars,label:h.label,lat:h.lat,lon:h.lon,
+ n:h.n,city:h.city,date:h.date,dates:h.dates,arrivalDate:h.arrivalDate,departureDate:h.departureDate,
+ stars:h.stars,label:h.label,lat:h.lat,lon:h.lon,
  _legacyNoteKey:undefined,
 }]));
 let hotelEditIndex=null;""",
