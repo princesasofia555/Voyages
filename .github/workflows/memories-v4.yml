@@ -120,7 +120,7 @@ jobs:
           test -s "$APK"
           certificate="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$certificate" | grep -Fx 'Signer #1 certificate SHA-256 digest: e8768991b3fdb60ac06d3a2abe33593ec250207873cdb673eb46a7889805aac4'
-          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='33'"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.sofiamagalhaes.memories.hotelglobe' versionCode='34'"
       - name: Verify actual APK contains all requested fixes
         run: |
           python - <<'PY'

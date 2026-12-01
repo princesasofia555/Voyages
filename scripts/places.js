@@ -83,12 +83,14 @@ function renderPlaces() {
       <button type="button" class="rowBtn place-open ${iconLayout}" data-place-action="open" aria-expanded="${openPlaceId === place.id}">
         <span class="visual">${photo}</span>
         <span class="cardInfo">
-          <span class="name">${esc(place.name)}</span>
-          <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
-        </span>
-        <span class="place-card-footer">
-          <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
-          <span class="place-category-icons" aria-hidden="true">${icons}</span>
+          <span class="place-card-text">
+            <span class="name">${esc(place.name)}</span>
+            <span class="meta hotel-location memories-two-line-location">${place.venue ? `<span class="place-venue">${esc(place.venue)}</span>` : ''}${location}</span>
+          </span>
+          <span class="place-card-footer">
+            <span class="hotel-visit-date"><span aria-hidden="true">🗓️</span> ${esc(place.date)}</span>
+            <span class="place-category-icons" aria-hidden="true">${icons}</span>
+          </span>
         </span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
