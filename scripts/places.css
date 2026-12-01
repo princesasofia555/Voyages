@@ -1,0 +1,57 @@
+#placesScreen { min-height: 100dvh; background: #49091d; }
+.places-wrap { max-width: 1120px; padding-bottom: 54px; }
+.places-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#placesScreen .places-header { padding-right: 58px; margin-bottom: 18px; }
+#placesScreen .title { color: #fff1ca; margin: 0; font: clamp(34px, 6.5vw, 72px) Georgia, serif; }
+#placesAdd {
+  width: 46px; height: 46px; flex: none; display: grid; place-items: center;
+  border: 1px solid #e1b66b; border-radius: 50%; background: #621732; color: #ffe5a8;
+  font: 32px/1 Georgia, serif;
+}
+#placesSearch { background: #5d1128; border-color: #dfbb7e; color: #fff1d6; font: clamp(16px, 2.4vw, 22px) Georgia, serif; }
+#placesSearch::placeholder { color: #e7c99c; }
+.place-categories { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 18px 0; }
+.place-category-field { padding: 0; margin: 18px 0; border: 0; }
+.place-category-field .place-categories { margin: 8px 0 0; }
+.place-categories button {
+  min-width: 0; min-height: 66px; display: grid; place-items: center; align-content: center;
+  gap: 5px; padding: 6px 2px; background: transparent; border: 1px solid transparent;
+  border-radius: 14px; color: #fff1d6; font: clamp(12px, 2vw, 20px) Georgia, serif;
+}
+.place-categories button[aria-pressed="true"] {
+  background: linear-gradient(135deg,#ffe4aa,#edbd71); color: #471126; border-color: #f9df9e;
+}
+.place-icon { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: middle; flex: none; }
+.place-categories .place-icon { width: clamp(28px, 5.8vw, 55px); height: auto; }
+.places-list { display: grid; gap: 12px; }
+.place-card { background: linear-gradient(110deg,#fff6df,#f4e3bd); color: #58152c; border: 1px solid #d8b36c; border-radius: 10px; overflow: hidden; }
+.place-open {
+  width: 100%; display: grid; grid-template-columns: 37% minmax(0, 1fr) auto; align-items: stretch;
+  text-align: left; padding: 0; background: transparent; color: inherit; border: 0;
+  min-height: clamp(120px, 22vw, 240px);
+}
+.place-visual { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 40% 30%,#722547,#380b23); color: #e6bd78; }
+.place-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.place-visual .place-icon { width: clamp(34px, 8vw, 75px); height: auto; opacity: .86; }
+.place-text { align-self: center; display: grid; gap: clamp(4px, 1vw, 10px); padding: 13px clamp(8px, 2.2vw, 25px); min-width: 0; overflow-wrap: anywhere; }
+.place-name { font: 700 clamp(19px, 4.8vw, 43px)/1.13 Georgia, serif; }
+.place-location,.place-date { font: clamp(13px, 2.9vw, 25px)/1.2 Georgia, serif; }
+.place-end { align-self: center; display: flex; align-items: center; gap: 7px; padding: 0 clamp(5px, 1.6vw, 17px) 0 0; font-size: 24px; }
+.place-end .place-icon { width: clamp(26px, 7.2vw, 65px); height: auto; }
+.place-detail { border-top: 1px solid #caa45c; padding: 14px 18px; }
+.place-detail h3 { margin: 0; font-size: 1em; }
+.place-detail p { margin: 8px 0 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.place-detail .actions { margin-top: 0; }
+.places-empty { margin: 12px 0; color: #f0d4b2; }
+#placeModal [hidden] { display: none; }
+#placeModal { z-index: 900; }
+#placeModal .places-header h2 { margin: 0; }
+#placeModal input[type="date"] { color-scheme: dark; }
+#placesScreen button:focus-visible,#placeModal button:focus-visible,#placesSearch:focus-visible { outline: 2px solid #f7d783; outline-offset: 2px; }
+@media (max-width: 540px) {
+  .places-wrap { padding: 22px 13px 40px; }
+  #placesScreen .places-header { padding-right: 50px; }
+  #placesAdd { width: 38px; height: 38px; }
+  .place-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .place-categories button { min-height: 56px; }
+}

@@ -1,0 +1,61 @@
+"""Connect the Places Visited page to the Android journal, backup and globe."""
+from pathlib import Path
+from shutil import copyfile
+
+assets = Path('app/src/main/assets')
+path = assets / 'index.html'
+html = path.read_text(encoding='utf-8')
+
+
+def replace(old, new, count=1):
+    global html
+    assert html.count(old) == count, (old[:160], html.count(old))
+    html = html.replace(old, new)
+
+
+replace('</head>', '<link rel="stylesheet" href="places.css"></head>')
+replace('<script src="hotel-city-data.js"></script>',
+        '<script src="hotel-city-data.js"></script><script src="places.js"></script>')
+replace('<section id="mapScreen" class="screen">',
+        Path('scripts/places.html').read_text(encoding='utf-8') + '<section id="mapScreen" class="screen">')
+replace('function showTab(t){', """function showTab(t){
+ $('placesScreen').classList.toggle('active',t==='places');
+ if(t==='places'){renderPlaces();window.scrollTo(0,0);}
+ """)
+replace("['collage','collage2','collage3','list','hotels','map','end']",
+        "['collage','collage2','collage3','list','hotels','places','map','end']")
+replace("'listScreen','hotelScreen','mapScreen','endScreen'",
+        "'listScreen','hotelScreen','placesScreen','mapScreen','endScreen'")
+replace('#listScreen,#hotelScreen,#mapScreen,#endScreen',
+        '#listScreen,#hotelScreen,#placesScreen,#mapScreen,#endScreen')
+replace('data-book-action="add">＋ Add experience</button>',
+        'data-book-action="add">＋ Add experience</button><button type="button" data-book-action="places">Places Visited</button>')
+replace('const a=b.dataset.bookAction;',
+        """const a=b.dataset.bookAction;
+    if(a==='places'){showTab('places');return;}
+    if(a==='add'&&current==='places'){openPlaceForm();return;}""")
+replace("if(e.target.closest('button,a,input,select,textarea,label,form,[role=\"button\"],.card,",
+        "if(e.target.closest('button,a,input,select,textarea,label,form,[role=\"button\"],.card,.place-card,")
+replace('data-kind="hotel">📍 Hotels</button>',
+        'data-kind="hotel">📍 Hotels</button><button type="button" class="mapCategory" data-kind="place">Places</button>')
+replace("kind:'hotel',item:x}))];", "kind:'hotel',item:x})),...placeMapPoints()];")
+replace("const hotelCountry=p.kind==='hotel'&&(p.item?.globeCountry||hotelCityInput(p.city).country);\n   if(hotelCountry)return hotelCountry;",
+        """const locationCountry=p.kind!=='restaurant'&&(p.item?.globeCountry||hotelCityInput(p.city).country);
+   if(locationCountry)return locationCountry;""")
+replace("if(point.kind!=='hotel')continue;", "if(point.kind==='restaurant')continue;")
+replace("p.kind==='hotel'?'📍':'📌'", "mapPlaceIcon(p)", count=3)
+replace("restaurants:items,\n  hotelPhotos:", "restaurants:items,places:placeVisits,\n  hotelPhotos:")
+replace("const oldItems=items,oldHotels=", "const oldPlaces=placeVisits;\n  const oldItems=items,oldHotels=")
+replace("   items=data.restaurants;", """   if(Object.hasOwn(data,'places'))writePlaceVisits(parsePlaceVisits(data.places));
+   items=data.restaurants;""")
+replace("   items=oldItems;", "   placeVisits=oldPlaces;\n   items=oldItems;")
+replace("render();renderHotels();renderFlatMap();toast('Backup restored');",
+        "openPlaceId=null;render();renderHotels();renderPlaces();renderFlatMap();toast('Backup restored');")
+replace("persist();render();renderHotels();", """initPlaces();
+ document.querySelector('.mapCategory[data-kind="place"]').innerHTML=placeIcon('other')+' Places';
+ persist();render();renderHotels();""")
+
+for name in ('places.js','places.css'):
+    copyfile(Path('scripts') / name, assets / name)
+path.write_text(html, encoding='utf-8')
+print('PASS: Places Visited integrated with the book, filters, backups and globe')
